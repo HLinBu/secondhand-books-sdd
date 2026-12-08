@@ -24,7 +24,7 @@
 
 ## AI 推測或錯誤的地方
 
-- 管理員角色同時取得 `is_staff` 與 `is_superuser`，後台權限完全由角色決定。
+- 管理員角色同時取得 `is_staff` 與 `is_superuser`，後台權限完全由角色決定。（2026-12-08 補記：這個做法已由 HW5 design review #1 修改，`is_staff` 改由 role 推導，不再使用 superuser，見 `docs/reviews/06-hw5-design-review.md`。）
 - `AdminLog.actor` 先用 `PROTECT`，Q-02 要求的 `SET_NULL` 留到 T080。
 - 暱稱最多 50 字、操作紀錄的「對象」最多 200 字。
 - 設計方案由 agent 選定：Bootstrap 5.3.3、Bootstrap Icons 1.11.3、django-unfold，品牌色為青綠色；Bootstrap 發行檔放在 repo 中。
