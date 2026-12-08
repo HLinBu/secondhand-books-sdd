@@ -11,6 +11,8 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     - Email 作為登入帳號，不可重複
     - 角色：一般使用者或管理員（AI-10）；管理員可進入後台
+    - 後台權限只由 role 推導，不另存欄位：is_staff 是 property，權限由
+      accounts.backends.RolePermissionBackend 依 role 計算
     - is_active=False 表示停權（AI-06）
     - 密碼由 AbstractBaseUser 以雜湊保存（NFR-003）
     """
@@ -27,8 +29,11 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField(
         "啟用中", default=True, help_text="取消勾選即為停權，停權的使用者不能登入。"
     )
-    is_staff = models.BooleanField("可進入後台", default=False, editable=False)
     date_joined = models.DateTimeField("註冊時間", default=timezone.now)
+
+    # 不使用 Django 的 superuser：superuser 會跳過所有權限檢查，AdminLog 就無法保證唯讀。
+    # 設成常數後，PermissionsMixin 的 is_superuser 欄位不會被繼承，資料庫也沒有這一欄。
+    is_superuser = False
 
     objects = UserManager()
 
@@ -47,8 +52,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     def is_admin_role(self):
         return self.role == self.Role.ADMIN
 
-    def save(self, *args, **kwargs):
-        # 後台權限完全由角色決定：管理員可進入後台並使用全部功能，一般使用者不行。
-        self.is_staff = self.is_admin_role
-        self.is_superuser = self.is_admin_role
-        super().save(*args, **kwargs)
+    @property
+    def is_staff(self):
+        """可否進入後台。Django admin 只讀取這個屬性，所以不需要是資料庫欄位。"""
+        return self.is_admin_role
