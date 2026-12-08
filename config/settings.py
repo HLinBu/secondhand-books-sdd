@@ -90,6 +90,12 @@ DATABASES = {
 
 AUTH_USER_MODEL = "accounts.User"
 
+# 後台權限由 User.role 推導（HW5 design review #1），不使用 superuser。
+AUTHENTICATION_BACKENDS = ["apps.accounts.backends.RolePermissionBackend"]
+
+# 管理員只能檢視、不能新增修改刪除的 model（P-05、FR-030：操作紀錄只能由系統寫入）。
+ADMIN_ROLE_VIEW_ONLY_MODELS = ["backoffice.adminlog"]
+
 LOGIN_URL = "/accounts/login/"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/"
