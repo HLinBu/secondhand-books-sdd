@@ -44,7 +44,7 @@ description: "Task list for 二手書交易平台 MVP implementation"
 
 **⚠️ CRITICAL**: 這個階段完成前，不能開始任何 User Story
 
-- [X] T007 在 `apps/accounts/models.py` 建立自訂 `User`（繼承 `AbstractBaseUser`、`PermissionsMixin`）：`email`（登入帳號，「作為登入帳號，不可重複」）、`nickname`（暱稱）、`role`（choices：一般使用者、管理員，「一般使用者或管理員（AI-10）」，預設一般使用者）、`email_verified`（預設 False）、`deletion_requested_at`（「沒有申請時為空」，可為空）、`is_active`（停權狀態，False 表示停權，AI-06）、`date_joined`；`is_staff` 在 `save()` 時依 `role == 管理員` 設定；`USERNAME_FIELD="email"`
+- [X] T007 在 `apps/accounts/models.py` 建立自訂 `User`（繼承 `AbstractBaseUser`、`PermissionsMixin`）：`email`（登入帳號，「作為登入帳號，不可重複」）、`nickname`（暱稱）、`role`（choices：一般使用者、管理員，「一般使用者或管理員（AI-10）」，預設一般使用者）、`email_verified`（預設 False）、`deletion_requested_at`（「沒有申請時為空」，可為空）、`is_active`（停權狀態，False 表示停權，AI-06）、`date_joined`；`is_staff` 是由 `role == 管理員` 推導的 property，不存欄位；不使用 superuser（`is_superuser` 固定為 False），管理員的權限由 `apps/accounts/backends.py` 的 `RolePermissionBackend` 依 role 計算（HW5 design review #1，原本是在 `save()` 同步 `is_staff`）；`USERNAME_FIELD="email"`
 - [X] T008 在 `apps/accounts/managers.py` 建立 `UserManager`：`create_user` 一律建立 role 為一般使用者的帳號；`create_superuser` 建立 role 為管理員、`email_verified=True` 的帳號（AI-13：管理員由平台建立）
 - [X] T009 產生並套用 accounts 的初始 migration：`apps/accounts/migrations/0001_initial.py`
 - [X] T010 [P] 建立 `templates/base.html`：以 Bootstrap 5.3 建立響應式導覽列（手機收合）、搜尋框、賣書按鈕、我的訂單、收藏、站內通知、個人選單（個人檔案、我的刊登、管理後台、登出）、Django messages 提示、頁尾；載入 `static/vendor/` 的 Bootstrap 與 Bootstrap Icons（research R-08，Implement-1 修訂）
