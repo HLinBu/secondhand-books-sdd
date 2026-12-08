@@ -7,7 +7,7 @@
 | 審查者 | 林碩斌 |
 | 審查日期 | 2026-12-08 |
 | 結果（核准 / 修改後核准 / 否決） | 修改後核准 |
-| PR 連結 | https://github.com/HLinBu/secondhand-books-sdd/pull/9 |
+| PR 連結 | https://github.com/HLinBu/secondhand-books-sdd/pull/9 （程式碼，已合併）、https://github.com/HLinBu/secondhand-books-sdd/pull/10 （紀錄文件） |
 
 ## 背景
 
@@ -59,7 +59,8 @@ Agent 以 reviewer 身分審查 commit `ac738a8`，提出 12 項建議，原文�
 - 設定名稱 `ADMIN_ROLE_VIEW_ONLY_MODELS` 與「管理員擁有全部權限，唯讀 model 只給 view」的規則由 agent 決定。之後若新增權限較低的角色，要另外列出它允許的權限。
 - 限制：個別授予使用者或群組的權限仍會生效。若有人直接把 `change_adminlog` 授予某位管理員，權限系統會放行；`AdminLog` 模型本身的 `save()`、`delete()` 仍會拒絕。
 - 錯誤：實作說明的初稿把「修改前就通過的測試」寫成 6 個，實際是 7 個，提交前已更正。
-- 流程：commit、push、開 PR 都是使用者在對話中同意後才執行，但本紀錄與 transcript 是在 PR 開啟之後才補上的，和先前各階段「紀錄與產出一起提交」的順序不同。
+- 流程：commit、push、開 PR 都是使用者在對話中同意後才執行。PR #9 只有程式碼，合併後才補上本紀錄與 transcript，另開 PR #10 提交，和先前各階段「紀錄與產出一起提交」的順序不同。
+- 錯誤：agent 沒有先確認 PR #9 的狀態，就把紀錄文件 push 到同一個分支，push 之後才發現 PR #9 已合併，改開 PR #10。
 - 本機開發用的 `db.sqlite3` 已套用 migration `0002`，套用前的備份放在 repo 外。
 
 ## 花費時間

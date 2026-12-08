@@ -134,4 +134,9 @@
 
 - 工具：`Edit docs/reviews/06-hw5-design-review.md`（審查者林碩斌、結果「修改後核准」、審查時間約 15 分鐘）
 - 工具：`manage.py test`
-- 工具：`git commit`、`git push`（紀錄文件加入 PR #9）
+- 工具：`git commit`、`git push`（`b86d5d9`）
+- 工具：`gh pr view 9`（PR #9 已在 2026-12-08 08:47 由 HLinBu 合併，只含 `c030dfb`）
+- 工具：`gh pr create`（PR #10，只含紀錄文件）
+- 工具：`Edit` 本紀錄與 `docs/reviews/06-hw5-design-review.md`（補上 PR #10 的連結與實際經過）
+
+我原本以為 PR #9 還開著，紀錄文件 push 之後才發現它已合併，所以紀錄文件沒有進到 PR #9，改由 PR #10 提交。
