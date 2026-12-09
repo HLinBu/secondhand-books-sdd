@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load order_tags %}
+{% block title %}個人檔案｜二手書交易平台{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>個人檔案</h1>
+  <p class="text-body-secondary mb-0">查看帳號狀態與評價，修改顯示給其他人的暱稱。</p>
+</div>
+
+{% if not user.email_verified %}
+  <div class="alert alert-warning" role="alert">
+    <i class="bi bi-envelope-exclamation"></i>
+    Email 尚未驗證，暫時不能上架或下單。請到 {{ user.email }} 收信，點驗證信中的連結。
+    <form method="post" action="{% url 'accounts:resend_verification' %}" class="mt-2">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-repeat"></i> 重新寄送驗證信
+      </button>
+    </form>
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-3">帳號資訊</h2>
+        <dl class="mb-0">
+          <dt class="small text-body-secondary fw-normal">Email</dt>
+          <dd class="mb-3 text-break">
+            {{ user.email }}
+            {% if user.email_verified %}
+              <span class="status-badge ms-1"><i class="bi bi-check-circle"></i> 已驗證</span>
+            {% else %}
+              <span class="status-badge warning ms-1"><i class="bi bi-hourglass-split"></i> 尚未驗證</span>
+            {% endif %}
+          </dd>
+
+          <dt class="small text-body-secondary fw-normal">平均評價</dt>
+          <dd class="mb-3">
+            {% average_rating user as rating %}
+            {% if rating is None %}
+              <span class="text-body-secondary">尚無評價</span>
+            {% else %}
+              <span class="fw-bold"><i class="bi bi-star-fill text-warning"></i> {{ rating|floatformat:1 }}</span>
+              <span class="small text-body-secondary">／5（買賣雙方給的評價合計）</span>
+            {% endif %}
+          </dd>
+
+          <dt class="small text-body-secondary fw-normal">註冊時間</dt>
+          <dd class="mb-0">{{ user.date_joined|date:"Y 年 n 月 j 日" }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-3">修改暱稱</h2>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% include "includes/form_fields.html" with form=form %}
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check-lg"></i> 儲存
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+          <h2 class="h6 fw-bold mb-1">刪除帳號</h2>
+          {% if user.deletion_requested_at %}
+            <p class="small text-body-secondary mb-0">
+              已申請刪除帳號（{{ user.deletion_requested_at|date:"Y 年 n 月 j 日 H:i" }}），等候管理員處理。
+            </p>
+          {% else %}
+            <p class="small text-body-secondary mb-0">提出申請後，由管理員在後台執行刪除。</p>
+          {% endif %}
+        </div>
+        {% if user.deletion_requested_at %}
+          <span class="status-badge warning align-self-start align-self-md-center">
+            <i class="bi bi-hourglass-split"></i> 處理中
+          </span>
+        {% else %}
+          <a class="btn btn-outline-danger btn-sm align-self-start align-self-md-center"
+             href="{% url 'accounts:delete_request' %}">申請刪除帳號</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

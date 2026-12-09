@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}取消訂單｜二手書交易平台{% endblock %}
+{% block content %}
+<div class="form-narrow">
+  <div class="page-header">
+    <h1>取消訂單</h1>
+    <p class="text-body-secondary mb-0">訂單 #{{ order.pk }}・{{ order.listing.book.title }}・NT$ {{ order.price }}</p>
+  </div>
+  <div class="card">
+    <div class="card-body p-4">
+      <p class="mb-2"><i class="bi bi-exclamation-triangle text-danger"></i> 確定要取消這筆訂單嗎？</p>
+      <p class="small text-body-secondary">取消之後不能復原，這本書會回到「上架中」，其他買家可以下單。</p>
+      <form method="post">
+        {% csrf_token %}
+        {% include "includes/form_fields.html" with form=form %}
+        <div class="d-grid gap-2">
+          <button type="submit" class="btn btn-danger"><i class="bi bi-x-circle"></i> 確定取消訂單</button>
+          <a class="btn btn-outline-secondary" href="{% url 'orders:order_detail' order.pk %}">不取消，回到訂單</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

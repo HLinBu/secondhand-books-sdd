@@ -6,7 +6,12 @@ from django.db import models
 from django.utils import timezone
 
 from apps.catalog.models import Listing
+from apps.catalog.uploads import random_image_name
 from apps.catalog.validators import validate_image
+
+
+def dispute_evidence_path(instance, filename):
+    return random_image_name("disputes", filename)
 
 
 class RecipientInfo(NamedTuple):
@@ -209,7 +214,7 @@ class DisputeEvidence(models.Model):
     """爭議證據照片：1 到 5 張，規則同刊登照片。"""
 
     dispute = models.ForeignKey(Dispute, verbose_name="爭議案件", on_delete=models.CASCADE, related_name="evidence")
-    image = models.ImageField("圖片檔", upload_to="disputes/", validators=[validate_image])
+    image = models.ImageField("圖片檔", upload_to=dispute_evidence_path, validators=[validate_image])
 
     class Meta:
         verbose_name = "爭議證據"

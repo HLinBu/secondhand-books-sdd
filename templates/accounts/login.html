@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}登入｜二手書交易平台{% endblock %}
+{% block content %}
+<div class="form-narrow">
+  <div class="page-header text-center">
+    <h1>登入</h1>
+    <p class="text-body-secondary mb-0">使用註冊時的 Email 與密碼登入。</p>
+  </div>
+
+  <div class="card">
+    <div class="card-body p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_fields.html" with form=form %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <button type="submit" class="btn btn-primary w-100">
+          <i class="bi bi-box-arrow-in-right"></i> 登入
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <p class="text-center mt-3 mb-0">
+    還沒有帳號？<a href="{% url 'accounts:register' %}">免費註冊</a>
+  </p>
+</div>
+{% endblock %}

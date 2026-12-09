@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}申請刪除帳號｜二手書交易平台{% endblock %}
+{% block content %}
+<div class="form-narrow">
+  <div class="page-header text-center">
+    <h1>申請刪除帳號</h1>
+  </div>
+
+  <div class="card">
+    <div class="card-body p-4">
+      {% if user.deletion_requested_at %}
+        <div class="text-center">
+          <span class="status-badge warning mb-3"><i class="bi bi-hourglass-split"></i> 處理中</span>
+          <p class="mb-1">你已經申請過刪除帳號。</p>
+          <p class="small text-body-secondary">
+            申請時間：{{ user.deletion_requested_at|date:"Y 年 n 月 j 日 H:i" }}，等候管理員處理。
+          </p>
+          <a class="btn btn-outline-primary w-100" href="{% url 'accounts:profile' %}">回個人檔案</a>
+        </div>
+      {% else %}
+        <p>送出申請後，管理員會在後台刪除你的帳號。送出前請先確認：</p>
+        <ul class="small text-body-secondary ps-3">
+          <li class="mb-1">還有進行中的訂單時，帳號不會被刪除，請先完成或取消訂單。</li>
+          <li class="mb-1">刪除後，你的歷史訂單、評價與訊息會保留，名稱顯示為「已刪除的使用者」。</li>
+          <li>帳號刪除後無法復原，也不能再用這個帳號登入。</li>
+        </ul>
+        <form method="post">
+          {% csrf_token %}
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-danger">
+              <i class="bi bi-trash"></i> 確認申請刪除帳號
+            </button>
+            <a class="btn btn-outline-secondary" href="{% url 'accounts:profile' %}">取消，回個人檔案</a>
+          </div>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

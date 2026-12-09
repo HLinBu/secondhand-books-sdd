@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}下架刊登｜二手書交易平台{% endblock %}
+{% block content %}
+{# 下架確認（OP-09）：送出後刊登轉為「已下架」 #}
+<div class="form-narrow">
+  <div class="card">
+    <div class="card-body p-4">
+      <h1 class="h4 fw-bold mb-3">確定要下架這筆刊登嗎？</h1>
+      <div class="border rounded p-3 mb-3">
+        <div class="fw-bold">{{ listing.book.title }}</div>
+        <div class="small text-body-secondary">{{ listing.book.author }}</div>
+        <div class="fw-bold text-primary mt-1">NT$ {{ listing.price }}</div>
+      </div>
+      <p class="small text-body-secondary">
+        下架後不會出現在搜尋結果與書籍頁，買家也無法下單。下架後不能重新上架；之後想再賣這本書，需要建立新的刊登。
+      </p>
+      <form method="post">
+        {% csrf_token %}
+        <div class="d-grid gap-2">
+          <button class="btn btn-danger" type="submit"><i class="bi bi-eye-slash"></i> 確定下架</button>
+          <a class="btn btn-outline-secondary" href="{% url 'catalog:listing_mine' %}">取消</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

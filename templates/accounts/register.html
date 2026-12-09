@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}註冊｜二手書交易平台{% endblock %}
+{% block content %}
+<div class="form-narrow">
+  <div class="page-header text-center">
+    <h1>建立帳號</h1>
+    <p class="text-body-secondary mb-0">註冊後就能上架閒置的書，或買下想讀的書。</p>
+  </div>
+
+  <div class="card">
+    <div class="card-body p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_fields.html" with form=form %}
+        <button type="submit" class="btn btn-primary w-100">
+          <i class="bi bi-person-plus"></i> 註冊
+        </button>
+      </form>
+      <p class="small text-body-secondary mt-3 mb-0">
+        <i class="bi bi-envelope-check"></i> 送出後會寄一封驗證信，完成 Email 驗證才能上架或下單。
+      </p>
+    </div>
+  </div>
+
+  <p class="text-center mt-3 mb-0">
+    已經有帳號了？<a href="{% url 'accounts:login' %}">登入</a>
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}標記出貨｜二手書交易平台{% endblock %}
+{% block content %}
+<div class="form-narrow">
+  <div class="page-header">
+    <h1>標記出貨</h1>
+    <p class="text-body-secondary mb-0">訂單 #{{ order.pk }}・{{ order.listing.book.title }}・買家 {{ order.buyer|user_name }}</p>
+  </div>
+  <div class="card">
+    <div class="card-body p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_fields.html" with form=form %}
+        <p class="small text-body-secondary"><i class="bi bi-info-circle"></i> 出貨之後就不能取消訂單。</p>
+        <div class="d-grid gap-2">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-truck"></i> 確認出貨</button>
+          <a class="btn btn-outline-secondary" href="{% url 'orders:order_detail' order.pk %}">回到訂單</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
