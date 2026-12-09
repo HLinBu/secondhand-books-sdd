@@ -58,3 +58,8 @@
 
 使用者在這則訊息要求完成後開 PR，所以 commit、push、開 PR 不再逐步詢問。合併仍由使用者決定。
 暫時的設計預覽頁 `/_design/` 與 `templates/_design_preview.html` 不提交。
+
+- 工具：`git add`（不含 `/_design/` 路由與使用者未追蹤的檔案）、`git commit`（`b1f8962`）、`git push -u origin feat/implement-2`
+- 工具：`gh pr create`（PR #12）
+- 工具：在審查紀錄補上 PR 連結，另一個 commit 提交到同一個 PR
+
