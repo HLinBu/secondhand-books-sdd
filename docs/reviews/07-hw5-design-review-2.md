@@ -4,9 +4,9 @@
 | --- | --- |
 | 階段 | 5. Implement 的修改（HW5 Part B：AI 設計審查），接在 `06-hw5-design-review.md` 之後 |
 | 審查對象 | `apps/accounts/`（`models.py`、`decorators.py`）、`apps/catalog/`（`models.py`、`services.py`、`validators.py`、migration `0001`）、`apps/orders/`（`models.py`、`transitions.py`、`services.py`、migration `0001`）、`apps/backoffice/`（`models.py`、`services.py`、`operations.py`、migration `0002`）、各 app 的 `tests/`，以及 `tasks.md` |
-| 審查者 | （待填） |
-| 審查日期 | （待填） |
-| 結果（核准 / 修改後核准 / 否決） | （待填） |
+| 審查者 | HLinBu |
+| 審查日期 | 2026-12-09 |
+| 結果（核准 / 修改後核准 / 否決） | 核准 |
 | PR 連結 | https://github.com/HLinBu/secondhand-books-sdd/pull/11 |
 
 ## 背景
@@ -63,5 +63,5 @@ catalog 與 orders 的 model 和 service 層。頁面、表單、網址、後台
 
 ## 花費時間
 
-- 人類審查：（待填）
+- 人類審查：約 20 分鐘
 - 備註：

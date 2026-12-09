@@ -4,9 +4,9 @@
 | --- | --- |
 | 階段 | 5. Implement，接在 Implement-2 之後：前台畫面改版（research R-08 的延續） |
 | 審查對象 | `static/css/site.css`、`static/js/site.js`、`static/img/`、`templates/`（base、403、404、accounts、catalog、orders、includes）、三個 app 的 templatetags（只有顯示用的函式） |
-| 審查者 | （待填） |
-| 審查日期 | （待填） |
-| 結果（核准 / 修改後核准 / 否決） | （待填） |
+| 審查者 | HLinBu |
+| 審查日期 | 2026-12-09 |
+| 結果（核准 / 修改後核准 / 否決） | 核准 |
 | PR 連結 | https://github.com/HLinBu/secondhand-books-sdd/pull/13 |
 
 ## 背景
@@ -36,5 +36,5 @@
 
 ## 花費時間
 
-- 人類審查：（待填）
+- 人類審查：約 15 分鐘
 - 備註：
