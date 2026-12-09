@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Email 驗證｜二手書交易平台{% endblock %}
+{% block content %}
+<div class="form-narrow">
+  <div class="card">
+    <div class="card-body p-4 text-center">
+      {% if verified %}
+        <i class="bi bi-patch-check-fill text-primary display-4" aria-hidden="true"></i>
+        <h1 class="h4 fw-bold mt-3">Email 驗證完成</h1>
+        <p class="text-body-secondary">現在可以上架書籍，也可以下單了。</p>
+        {% if user.is_authenticated %}
+          <a class="btn btn-primary w-100" href="/">開始逛逛</a>
+        {% else %}
+          <a class="btn btn-primary w-100" href="{% url 'accounts:login' %}">
+            <i class="bi bi-box-arrow-in-right"></i> 前往登入
+          </a>
+        {% endif %}
+      {% else %}
+        <i class="bi bi-exclamation-circle text-danger display-4" aria-hidden="true"></i>
+        <h1 class="h4 fw-bold mt-3">驗證連結無效</h1>
+        <p class="text-body-secondary">
+          這個連結可能已經過期、已經使用過，或是網址不完整。請確認是否複製了信中的完整連結。
+        </p>
+        {% if user.is_authenticated %}
+          <a class="btn btn-outline-primary w-100" href="{% url 'accounts:profile' %}">查看驗證狀態</a>
+        {% else %}
+          <a class="btn btn-outline-primary w-100" href="{% url 'accounts:login' %}">登入後查看驗證狀態</a>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

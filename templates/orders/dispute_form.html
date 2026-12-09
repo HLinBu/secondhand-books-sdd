@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}提出爭議｜二手書交易平台{% endblock %}
+{% block content %}
+<div class="form-narrow">
+  <div class="page-header">
+    <h1>提出爭議</h1>
+    <p class="text-body-secondary mb-0">訂單 #{{ order.pk }}・{{ order.listing.book.title }}・賣家 {{ order.seller|user_name }}</p>
+  </div>
+  <div class="card">
+    <div class="card-body p-4">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_fields.html" with form=form %}
+        <p class="small text-body-secondary">
+          <i class="bi bi-info-circle"></i> 提出後訂單會變成「爭議處理中」，由管理員查看證據後裁決；裁決前訂單不會自動完成。
+        </p>
+        <div class="d-grid gap-2">
+          <button type="submit" class="btn btn-danger"><i class="bi bi-exclamation-triangle"></i> 送出爭議</button>
+          <a class="btn btn-outline-secondary" href="{% url 'orders:order_detail' order.pk %}">回到訂單</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

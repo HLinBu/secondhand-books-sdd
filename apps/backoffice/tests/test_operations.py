@@ -1,4 +1,6 @@
+from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import TestCase
 
@@ -45,6 +47,14 @@ class RuleDisputeTests(TestCase):
         with self.assertRaises(ValidationError):
             rule_dispute(dispute, admin, Dispute.Ruling.BUYER, now=NOW)
         self.assertEqual(AdminLog.objects.count(), 1)
+
+    def test_ruling_an_order_that_is_no_longer_disputed_is_a_validation_error(self):
+        dispute = make_dispute(order=make_order(status=Order.Status.COMPLETED))
+        with self.assertRaises(ValidationError):
+            rule_dispute(dispute, make_admin(), Dispute.Ruling.BUYER, now=NOW)
+        dispute.refresh_from_db()
+        self.assertEqual(dispute.ruling, "")
+        self.assertFalse(AdminLog.objects.exists())
 
     def test_member_cannot_rule(self):
         dispute = make_dispute()
@@ -151,6 +161,24 @@ class DeleteAccountTests(TestCase):
         log = AdminLog.objects.get()
         self.assertEqual(log.actor, admin)
         self.assertEqual(log.target_id, user_pk)
+
+    def test_delete_account_removes_builtin_admin_history_about_the_user(self):
+        """NFR-008：Django 內建的後台紀錄存有「暱稱（Email）」，刪除帳號時一併清掉。"""
+        user = make_user(email="leaving@example.com", deletion_requested_at=NOW)
+        other = make_user()
+        admin = make_admin()
+        content_type = ContentType.objects.get_for_model(User)
+        for target in [user, other]:
+            LogEntry.objects.create(
+                user=admin, content_type=content_type, object_id=str(target.pk),
+                object_repr=str(target), action_flag=CHANGE, change_message="",
+            )
+
+        delete_account(user, admin)
+
+        self.assertFalse(LogEntry.objects.filter(object_repr__contains="leaving@example.com").exists())
+        self.assertEqual(LogEntry.objects.filter(object_id=str(other.pk)).count(), 1)
+        self.assertNotIn("leaving@example.com", AdminLog.objects.get().target_label)
 
     def test_member_cannot_delete_accounts(self):
         user = make_user(deletion_requested_at=NOW)

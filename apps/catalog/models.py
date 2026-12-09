@@ -3,6 +3,7 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 
+from .uploads import cover_path, listing_photo_path
 from .validators import validate_image
 
 
@@ -25,7 +26,7 @@ class Book(models.Model):
     publisher = models.CharField("出版社", max_length=200)
     edition = models.CharField("版次", max_length=50, blank=True)
     category = models.CharField("分類", max_length=20, choices=Category.choices)
-    cover = models.ImageField("封面", upload_to="covers/", blank=True, validators=[validate_image])
+    cover = models.ImageField("封面", upload_to=cover_path, blank=True, validators=[validate_image])
 
     class Meta:
         verbose_name = "書目"
@@ -76,7 +77,7 @@ class ListingPhoto(models.Model):
     """刊登照片：一筆刊登 1 到 5 張（FR-008、AI-11）。"""
 
     listing = models.ForeignKey(Listing, verbose_name="刊登", on_delete=models.CASCADE, related_name="photos")
-    image = models.ImageField("圖片檔", upload_to="listings/", validators=[validate_image])
+    image = models.ImageField("圖片檔", upload_to=listing_photo_path, validators=[validate_image])
 
     class Meta:
         verbose_name = "刊登照片"

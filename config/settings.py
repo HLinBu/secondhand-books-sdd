@@ -131,6 +131,9 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# 一次請求最多 10 個上傳檔案（刊登照片 5 張加封面 1 張）；Django 預設是 100
+DATA_UPLOAD_MAX_NUMBER_FILES = 10
+
 
 # 後台主題 django-unfold：與前台共用青綠色品牌色（research R-08）
 

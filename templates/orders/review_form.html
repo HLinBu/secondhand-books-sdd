@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}評價｜二手書交易平台{% endblock %}
+{% block content %}
+<div class="form-narrow">
+  <div class="page-header">
+    <h1>評價這次交易</h1>
+    <p class="text-body-secondary mb-0">
+      訂單 #{{ order.pk }}・{{ order.listing.book.title }}・評價對象：{% if request.user.pk == order.buyer_id %}賣家 {{ order.seller|user_name }}{% else %}買家 {{ order.buyer|user_name }}{% endif %}
+    </p>
+  </div>
+  <div class="card">
+    <div class="card-body p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_fields.html" with form=form %}
+        <p class="small text-body-secondary"><i class="bi bi-info-circle"></i> 每筆訂單只能評價一次，送出後不能修改。</p>
+        <div class="d-grid gap-2">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-star"></i> 送出評價</button>
+          <a class="btn btn-outline-secondary" href="{% url 'orders:order_detail' order.pk %}">回到訂單</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
