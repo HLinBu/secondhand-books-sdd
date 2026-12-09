@@ -1,118 +1,166 @@
 {% extends "base.html" %}
-{% load ui catalog_tags %}
+{% load static ui catalog_tags %}
 {% block title %}{% if is_search %}搜尋結果｜{% endif %}二手書交易平台{% endblock %}
+{# 首頁已經有大的搜尋列，導覽列不再重複放一個 #}
+{% block nav_search %}{% endblock %}
 {% block content %}
 {% if not is_search %}
-<section class="p-4 p-md-5 mb-4 rounded-4 text-white" style="background: linear-gradient(135deg, #0f766e, #115e59);">
-  <h1 class="fw-bold mb-2">讓好書找到下一位讀者</h1>
-  <p class="mb-4 opacity-75">教科書、絕版書、閒置的小說，在這裡安心交易。</p>
-  <a class="btn btn-light fw-semibold" href="{% url 'catalog:listing_create' %}"><i class="bi bi-plus-lg"></i> 開始賣書</a>
-</section>
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="hero-inner">
+      <div>
+        <span class="hero-kicker"><span class="dot" aria-hidden="true"><i class="bi bi-stars"></i></span> 讀過的書，值得再被讀一次</span>
+        <h1 id="heroTitle">讓好書找到下一位讀者</h1>
+        <p class="hero-sub">教科書、絕版書、閒置的小說，在這裡安心交易。</p>
+        <div class="hero-actions">
+          <a class="btn btn-on-dark btn-lg" href="{% url 'catalog:listing_create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> 開始賣書</a>
+          <a class="btn btn-ghost-on-dark btn-lg" href="#latest">逛最新上架</a>
+        </div>
+        <ul class="hero-points">
+          <li><i class="bi bi-camera" aria-hidden="true"></i> 賣家實拍照片</li>
+          <li><i class="bi bi-signpost-split" aria-hidden="true"></i> 交易進度一目了然</li>
+          <li><i class="bi bi-star" aria-hidden="true"></i> 買賣雙方互相評價</li>
+        </ul>
+      </div>
+      <div class="hero-art"><img src="{% static 'img/hero-books.svg' %}" alt="" width="400" height="320"></div>
+    </div>
+  </section>
+{% else %}
+  <div class="page-head mb-4">
+    <div>
+      <h1>搜尋結果</h1>
+      <p class="lead-text">調整關鍵字、價格或分類，找到你想讀的那一本。</p>
+    </div>
+  </div>
 {% endif %}
 
-{# 搜尋與價格篩選（OP-10、OP-11）；分類用下方的標籤切換 #}
-<form class="card mb-3" method="get" action="{% url 'catalog:home' %}" role="search">
-  <div class="card-body">
-    <div class="row g-2 align-items-end">
-      <div class="col-12 col-lg-6">
-        <label class="form-label small mb-1" for="{{ form.q.id_for_label }}">{{ form.q.label }}</label>
+{# 搜尋與價格篩選（OP-10、OP-11）；分類用下方的膠囊切換 #}
+<form class="filter-bar" method="get" action="{% url 'catalog:home' %}" role="search" aria-label="搜尋與篩選">
+  <div class="filter-grid">
+    <div class="filter-field filter-q">
+      <label class="form-label" for="{{ form.q.id_for_label }}">{{ form.q.label }}</label>
+      <div class="search-field">
+        <i class="bi bi-search" aria-hidden="true"></i>
         {{ form.q|bootstrap_field }}
       </div>
-      <div class="col-6 col-lg-2">
-        <label class="form-label small mb-1" for="{{ form.min_price.id_for_label }}">{{ form.min_price.label }}</label>
+    </div>
+    <fieldset class="filter-field">
+      <legend class="form-label">價格（新台幣）</legend>
+      <div class="price-range">
+        <label class="visually-hidden" for="{{ form.min_price.id_for_label }}">{{ form.min_price.label }}</label>
         {{ form.min_price|bootstrap_field }}
-      </div>
-      <div class="col-6 col-lg-2">
-        <label class="form-label small mb-1" for="{{ form.max_price.id_for_label }}">{{ form.max_price.label }}</label>
+        <span class="sep" aria-hidden="true">–</span>
+        <label class="visually-hidden" for="{{ form.max_price.id_for_label }}">{{ form.max_price.label }}</label>
         {{ form.max_price|bootstrap_field }}
       </div>
-      <div class="col-12 col-lg-2 d-grid">
-        <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> 搜尋</button>
-      </div>
+    </fieldset>
+    <div class="filter-submit">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-search" aria-hidden="true"></i> 搜尋</button>
     </div>
-    {% if form.min_price.errors or form.max_price.errors %}
-      <div class="form-text text-danger">價格請輸入 0 以上的整數；填錯的價格條件沒有套用。</div>
-    {% endif %}
-    {% if criteria.category %}<input type="hidden" name="category" value="{{ criteria.category }}">{% endif %}
   </div>
+  {% if form.min_price.errors or form.max_price.errors %}
+    <p class="filter-error" role="alert"><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> 價格請輸入 0 以上的整數；填錯的價格條件沒有套用。</p>
+  {% endif %}
+  {% if criteria.category %}<input type="hidden" name="category" value="{{ criteria.category }}">{% endif %}
 </form>
 
-<div class="d-flex flex-wrap gap-2 mb-4">
-  <a class="badge rounded-pill px-3 py-2 text-decoration-none {% if criteria.category %}text-bg-light border{% else %}text-bg-primary{% endif %}"
-     href="{% querystring category=None page=None %}">全部</a>
-  {% for value, label in categories %}
-    <a class="badge rounded-pill px-3 py-2 text-decoration-none {% if criteria.category == value %}text-bg-primary{% else %}text-bg-light border{% endif %}"
-       href="{% querystring category=value page=None %}">{{ label }}</a>
-  {% endfor %}
-</div>
-
-<div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
-  <h2 class="h5 fw-bold mb-0">{% if is_search %}搜尋結果{% else %}最新上架{% endif %}</h2>
-  <span class="small text-body-secondary">
-    共 {{ listings.paginator.count }} 筆上架中的刊登
-    {% if is_search %}・<a href="{% url 'catalog:home' %}">清除條件</a>{% endif %}
-  </span>
-</div>
-
-{% if listings %}
-  <div class="row g-3 mb-4">
-    {% for listing in listings %}
-      <div class="col-6 col-md-4 col-lg-3">
-        <a class="card card-hover h-100 text-decoration-none text-reset" href="{% url 'catalog:listing_detail' listing.pk %}">
-          {% with photo=listing.photos.all.0 %}
-            {% if photo %}
-              <img class="card-cover card-img-top" src="{{ photo.image.url }}" alt="{{ listing.book.title }}的實拍照片" loading="lazy">
-            {% elif listing.book.cover %}
-              <img class="card-cover card-img-top" src="{{ listing.book.cover.url }}" alt="{{ listing.book.title }}的封面" loading="lazy">
-            {% else %}
-              <div class="card-cover d-flex align-items-center justify-content-center rounded-top text-secondary">
-                <i class="bi bi-book fs-1"></i>
-              </div>
-            {% endif %}
-          {% endwith %}
-          <div class="card-body">
-            <div class="mb-2">{% listing_status_badge listing %}</div>
-            <h3 class="h6 fw-bold mb-1">{{ listing.book.title }}</h3>
-            <p class="small text-body-secondary mb-2">{{ listing.book.author }}・{{ listing.book.publisher }}</p>
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-1">
-              <span class="fw-bold text-primary">NT$ {{ listing.price }}</span>
-              <span class="small text-body-secondary text-truncate">{{ listing.seller|user_name }}</span>
-            </div>
-          </div>
+<nav aria-label="分類">
+  <ul class="chip-row">
+    <li>
+      <a class="chip{% if not criteria.category %} is-active{% endif %}" href="{% querystring category=None page=None %}"
+         {% if not criteria.category %}aria-current="true"{% endif %}>
+        <i class="bi {% if criteria.category %}bi-grid{% else %}bi-check2{% endif %}" aria-hidden="true"></i> 全部
+      </a>
+    </li>
+    {% for value, label in categories %}
+      <li>
+        <a class="chip{% if criteria.category == value %} is-active{% endif %}" href="{% querystring category=value page=None %}"
+           {% if criteria.category == value %}aria-current="true"{% endif %}>
+          <i class="bi {% if criteria.category == value %}bi-check2{% else %}{{ value|category_icon }}{% endif %}" aria-hidden="true"></i> {{ label }}
         </a>
-      </div>
+      </li>
     {% endfor %}
-  </div>
+  </ul>
+</nav>
 
-  {% if listings.has_other_pages %}
-    <nav aria-label="分頁">
-      <ul class="pagination justify-content-center">
-        {% if listings.has_previous %}
-          <li class="page-item"><a class="page-link" href="{% querystring page=listings.previous_page_number %}">上一頁</a></li>
-        {% else %}
-          <li class="page-item disabled"><span class="page-link">上一頁</span></li>
-        {% endif %}
-        <li class="page-item disabled">
-          <span class="page-link">第 {{ listings.number }} / {{ listings.paginator.num_pages }} 頁</span>
-        </li>
-        {% if listings.has_next %}
-          <li class="page-item"><a class="page-link" href="{% querystring page=listings.next_page_number %}">下一頁</a></li>
-        {% else %}
-          <li class="page-item disabled"><span class="page-link">下一頁</span></li>
-        {% endif %}
-      </ul>
-    </nav>
-  {% endif %}
-{% else %}
-  <div class="card">
-    <div class="card-body text-center text-body-secondary py-5">
-      <i class="bi bi-search fs-1 d-block mb-2"></i>
+<section id="latest" aria-labelledby="resultsTitle">
+  <div class="results-head">
+    <h2 class="section-title" id="resultsTitle">{% if is_search %}找到的刊登{% else %}最新上架{% endif %}</h2>
+    <div class="results-meta">
+      <span>共 <strong class="text-body num">{{ listings.paginator.count }}</strong> 筆上架中的刊登</span>
       {% if is_search %}
-        找不到符合的刊登，換個關鍵字或放寬篩選條件試試看。
-      {% else %}
-        目前還沒有上架中的刊登，成為第一位賣家吧。
+        {% if criteria.q %}<span class="applied"><i class="bi bi-search" aria-hidden="true"></i> {{ criteria.q }}</span>{% endif %}
+        {% if criteria.min_price is not None or criteria.max_price is not None %}
+          <span class="applied"><i class="bi bi-tag" aria-hidden="true"></i> NT$ {{ criteria.min_price|default_if_none:"0" }} – {% if criteria.max_price is not None %}{{ criteria.max_price }}{% else %}不限{% endif %}</span>
+        {% endif %}
+        <a class="link-quiet" href="{% url 'catalog:home' %}"><i class="bi bi-x-circle" aria-hidden="true"></i> 清除條件</a>
       {% endif %}
     </div>
   </div>
-{% endif %}
+
+  {% if listings %}
+    <ul class="book-grid">
+      {% for listing in listings %}
+        <li>
+          <a class="book-card" href="{% url 'catalog:listing_detail' listing.pk %}">
+            {% with photo=listing.photos.all.0 %}
+              {% if photo %}
+                {% include "includes/cover.html" with src=photo.image.url book=listing.book alt=listing.book.title|add:"的實拍照片" size="" %}
+              {% elif listing.book.cover %}
+                {% include "includes/cover.html" with src=listing.book.cover.url book=listing.book alt=listing.book.title|add:"的封面" size="" %}
+              {% else %}
+                {% include "includes/cover.html" with src="" book=listing.book alt="" size="" %}
+              {% endif %}
+            {% endwith %}
+            <span class="book-card-body">
+              <span class="book-card-cat">{{ listing.book.get_category_display }}</span>
+              <span class="book-card-title">{{ listing.book.title }}</span>
+              <span class="book-card-author">{{ listing.book.author }}・{{ listing.book.publisher }}</span>
+              <span class="book-card-foot">
+                <span class="book-card-price-row">
+                  {% include "includes/price.html" with amount=listing.price size="" %}
+                  {% listing_status_badge listing %}
+                </span>
+                <span class="book-card-seller">
+                  {% include "includes/avatar.html" with person=listing.seller size="" %}
+                  <span><span class="visually-hidden">賣家：</span>{{ listing.seller|user_name }}</span>
+                </span>
+              </span>
+            </span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if listings.has_other_pages %}
+      <nav aria-label="分頁">
+        <ul class="pagination justify-content-center">
+          {% if listings.has_previous %}
+            <li class="page-item"><a class="page-link" href="{% querystring page=listings.previous_page_number %}" rel="prev"><i class="bi bi-chevron-left" aria-hidden="true"></i> 上一頁</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-left" aria-hidden="true"></i> 上一頁</span></li>
+          {% endif %}
+          <li class="page-current num" aria-current="page">第 {{ listings.number }} / {{ listings.paginator.num_pages }} 頁</li>
+          {% if listings.has_next %}
+            <li class="page-item"><a class="page-link" href="{% querystring page=listings.next_page_number %}" rel="next">下一頁 <i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">下一頁 <i class="bi bi-chevron-right" aria-hidden="true"></i></span></li>
+          {% endif %}
+        </ul>
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-state-icon" aria-hidden="true"><i class="bi {% if is_search %}bi-search{% else %}bi-book{% endif %}"></i></span>
+      {% if is_search %}
+        <p class="empty-state-title">找不到符合的刊登</p>
+        <p>換個關鍵字或放寬篩選條件試試看。</p>
+        <p><a class="btn btn-outline-primary" href="{% url 'catalog:home' %}">清除所有條件</a></p>
+      {% else %}
+        <p class="empty-state-title">目前還沒有上架中的刊登</p>
+        <p>成為第一位賣家吧。</p>
+        <p><a class="btn btn-primary" href="{% url 'catalog:listing_create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> 開始賣書</a></p>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
 {% endblock %}

@@ -1,98 +1,143 @@
 {% extends "base.html" %}
-{% load ui catalog_tags %}
+{% load ui catalog_tags order_tags %}
 {% block title %}{{ listing.book.title }}｜二手書交易平台{% endblock %}
 {% block content %}
 {# 刊登詳情（pages.md）：照片、書況、價格、賣家；傳訊息與收藏由 US8、US9 加入 #}
-<div class="row g-4">
-  <div class="col-md-6">
+<nav aria-label="目前位置">
+  <ol class="crumbs">
+    <li><a href="/">首頁</a></li>
+    <li><a href="{% url 'catalog:home' %}?category={{ listing.book.category }}">{{ listing.book.get_category_display }}</a></li>
+    <li><span aria-current="page">{{ listing.book.title }}</span></li>
+  </ol>
+</nav>
+
+<div class="listing-layout">
+  {# 照片：可左右滑動；有 JS 時加上箭頭與縮圖切換（static/js/site.js） #}
+  <section class="listing-gallery" aria-label="實拍照片">
     {% if photos %}
-      <div id="listingPhotos" class="carousel slide card overflow-hidden">
-        <div class="carousel-inner">
-          {% for photo in photos %}
-            <div class="carousel-item {% if forloop.first %}active{% endif %}">
-              <div class="ratio ratio-4x3 bg-body-tertiary">
-                <img class="object-fit-contain" src="{{ photo.image.url }}" alt="{{ listing.book.title }}的實拍照片 {{ forloop.counter }}">
-              </div>
-            </div>
-          {% endfor %}
+      <div class="gallery" data-gallery>
+        <div class="gallery-stage">
+          <ul class="gallery-track" data-gallery-track tabindex="0" aria-label="照片，可左右捲動">
+            {% for photo in photos %}
+              <li class="gallery-slide" id="photo-{{ forloop.counter }}">
+                <img src="{{ photo.image.url }}" alt="{{ listing.book.title }}的實拍照片 {{ forloop.counter }}"{% if not forloop.first %} loading="lazy"{% endif %}>
+              </li>
+            {% endfor %}
+          </ul>
+          {% if photos|length > 1 %}
+            <button class="gallery-nav gallery-prev" type="button" data-gallery-prev aria-label="上一張照片"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <button class="gallery-nav gallery-next" type="button" data-gallery-next aria-label="下一張照片"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+            <span class="gallery-count" aria-hidden="true"><span data-gallery-index>1</span> / {{ photos|length }}</span>
+          {% endif %}
         </div>
         {% if photos|length > 1 %}
-          <button class="carousel-control-prev" type="button" data-bs-target="#listingPhotos" data-bs-slide="prev">
-            <span class="carousel-control-prev-icon bg-dark bg-opacity-50 rounded-circle p-3" aria-hidden="true"></span>
-            <span class="visually-hidden">上一張</span>
-          </button>
-          <button class="carousel-control-next" type="button" data-bs-target="#listingPhotos" data-bs-slide="next">
-            <span class="carousel-control-next-icon bg-dark bg-opacity-50 rounded-circle p-3" aria-hidden="true"></span>
-            <span class="visually-hidden">下一張</span>
-          </button>
+          <ul class="gallery-thumbs">
+            {% for photo in photos %}
+              <li>
+                <a class="gallery-thumb" href="#photo-{{ forloop.counter }}" data-gallery-thumb="{{ forloop.counter0 }}"
+                   {% if forloop.first %}aria-current="true"{% endif %} aria-label="看第 {{ forloop.counter }} 張照片">
+                  <img src="{{ photo.image.url }}" alt="" loading="lazy">
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+        <p class="gallery-caption"><i class="bi bi-camera" aria-hidden="true"></i> 賣家實拍照片，共 {{ photos|length }} 張</p>
+      </div>
+    {% else %}
+      <div class="gallery-stage gallery-empty">
+        {% if listing.book.cover %}
+          {% include "includes/cover.html" with src=listing.book.cover.url book=listing.book alt=listing.book.title|add:"的封面" size="" %}
+        {% else %}
+          {% include "includes/cover.html" with src="" book=listing.book alt=listing.book.title|add:"（沒有照片）" size="" %}
         {% endif %}
       </div>
-      <p class="small text-body-secondary text-center mt-2 mb-0">賣家實拍照片，共 {{ photos|length }} 張</p>
-    {% else %}
-      <div class="card">
-        <div class="ratio ratio-4x3 text-secondary">
-          <div class="d-flex align-items-center justify-content-center"><i class="bi bi-book fs-1"></i></div>
-        </div>
-      </div>
+      <p class="gallery-caption">這筆刊登沒有實拍照片。</p>
     {% endif %}
-  </div>
+  </section>
 
-  <div class="col-md-6">
-    <div class="card">
-      <div class="card-body p-3 p-md-4">
-        <div class="mb-2">{% listing_status_badge listing %}</div>
-        <h1 class="h3 fw-bold mb-1">{{ listing.book.title }}</h1>
-        <p class="text-body-secondary mb-3">
-          {{ listing.book.author }}・{{ listing.book.publisher }}{% if listing.book.edition %}・{{ listing.book.edition }}{% endif %}
-        </p>
-        <p class="fs-2 fw-bold text-primary mb-3">NT$ {{ listing.price }}</p>
+  {# 購買區塊：桌機時固定在右側 #}
+  <aside class="listing-buy" aria-label="價格與賣家">
+    <div class="buy-box">
+      <div class="status-lg">{% listing_status_badge listing %}</div>
+      <h1 class="buy-title">{{ listing.book.title }}</h1>
+      <p class="buy-author">{{ listing.book.author }}・{{ listing.book.publisher }}{% if listing.book.edition %}・{{ listing.book.edition }}{% endif %}</p>
 
-        <h2 class="h6 fw-bold">書況說明</h2>
-        <p class="mb-3">{{ listing.condition_note|linebreaksbr }}</p>
+      <div class="buy-price">
+        {% include "includes/price.html" with amount=listing.price size="lg" %}
+        <span class="text-body-secondary small">二手價</span>
+      </div>
 
-        <dl class="row small mb-4">
-          <dt class="col-4 text-body-secondary fw-normal">賣家</dt>
-          <dd class="col-8 mb-1"><i class="bi bi-person-circle"></i> {{ listing.seller|user_name }}</dd>
-          <dt class="col-4 text-body-secondary fw-normal">上架時間</dt>
-          <dd class="col-8 mb-1">{{ listing.created_at|date:"Y/m/d H:i" }}</dd>
-          <dt class="col-4 text-body-secondary fw-normal">書目</dt>
-          <dd class="col-8 mb-0">
-            <a href="{% url 'catalog:book_detail' listing.book.isbn %}">查看這本書的所有刊登</a>
-          </dd>
-        </dl>
+      <div class="seller-card">
+        {% include "includes/avatar.html" with person=listing.seller size="" %}
+        <div class="flex-grow-1 min-w-0">
+          <div class="seller-card-label">賣家</div>
+          <div class="seller-card-name">{{ listing.seller|user_name }}</div>
+        </div>
+        {% if listing.seller %}
+          {% average_rating listing.seller as rating %}
+          <div class="text-end">{% include "includes/rating.html" with rating=rating %}</div>
+        {% endif %}
+      </div>
 
-        {# 下單頁由 orders 提供（US4）；網址還不存在時 order_url 是空的，不顯示按鈕 #}
-        {% url 'orders:order_create' listing.pk as order_url %}
+      {# 下單頁由 orders 提供（US4）；網址還不存在時 order_url 是空的，不顯示按鈕 #}
+      {% url 'orders:order_create' listing.pk as order_url %}
+      <div class="buy-actions">
         {% if is_seller %}
           {% if listing|is_active %}
-            <div class="d-grid gap-2 d-sm-flex">
-              <a class="btn btn-primary flex-sm-fill" href="{% url 'catalog:listing_edit' listing.pk %}">
-                <i class="bi bi-pencil"></i> 修改刊登
-              </a>
-              <a class="btn btn-outline-danger flex-sm-fill" href="{% url 'catalog:listing_withdraw' listing.pk %}">
-                <i class="bi bi-eye-slash"></i> 下架
-              </a>
-            </div>
+            <div class="notice notice-brand"><i class="bi bi-person-check" aria-hidden="true"></i><div>這是你的刊登。上架中可以修改書況與價格，或下架。</div></div>
+            <a class="btn btn-primary btn-lg" href="{% url 'catalog:listing_edit' listing.pk %}">
+              <i class="bi bi-pencil" aria-hidden="true"></i> 修改刊登
+            </a>
+            <a class="btn btn-outline-danger" href="{% url 'catalog:listing_withdraw' listing.pk %}">
+              <i class="bi bi-eye-slash" aria-hidden="true"></i> 下架
+            </a>
           {% else %}
-            <div class="alert alert-secondary mb-0">
-              這筆刊登目前是「{{ listing.get_status_display }}」，不能修改或下架。
-            </div>
+            <div class="notice"><i class="bi bi-lock" aria-hidden="true"></i><div>這筆刊登目前是「{{ listing.get_status_display }}」，不能修改或下架。</div></div>
           {% endif %}
         {% elif listing|is_active %}
           {% if not user.is_authenticated %}
-            <a class="btn btn-primary btn-lg w-100" href="{{ login_url }}?next={{ order_url|default:request.path|urlencode }}">
-              <i class="bi bi-box-arrow-in-right"></i> 登入後下單
+            <a class="btn btn-primary btn-lg" href="{{ login_url }}?next={{ order_url|default:request.path|urlencode }}">
+              <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> 登入後下單
             </a>
           {% elif order_url %}
-            <a class="btn btn-primary btn-lg w-100" href="{{ order_url }}"><i class="bi bi-bag-plus"></i> 下單</a>
+            <a class="btn btn-primary btn-lg" href="{{ order_url }}"><i class="bi bi-bag-check" aria-hidden="true"></i> 下單購買</a>
           {% endif %}
         {% else %}
-          <div class="alert alert-secondary mb-0">
-            這筆刊登目前是「{{ listing.get_status_display }}」，無法下單。
-          </div>
+          <div class="notice notice-warning"><i class="bi bi-info-circle" aria-hidden="true"></i><div>這筆刊登目前是「{{ listing.get_status_display }}」，無法下單。</div></div>
         {% endif %}
       </div>
+
+      <ul class="buy-note">
+        <li><i class="bi bi-shield-check" aria-hidden="true"></i><span>平台只記錄交易進度，不經手款項。</span></li>
+        <li><i class="bi bi-truck" aria-hidden="true"></i><span>超商取貨或宅配，物流進度在訂單頁查看。</span></li>
+        <li><i class="bi bi-chat-square-heart" aria-hidden="true"></i><span>交易完成後，買賣雙方可以互相評價。</span></li>
+      </ul>
     </div>
+  </aside>
+
+  <div class="listing-details">
+    <section class="panel" aria-labelledby="conditionTitle">
+      <h2 class="panel-title" id="conditionTitle"><i class="bi bi-journal-text" aria-hidden="true"></i> 書況說明</h2>
+      <p class="prose">{{ listing.condition_note|linebreaksbr }}</p>
+    </section>
+
+    <section class="panel" aria-labelledby="bookTitle">
+      <h2 class="panel-title" id="bookTitle"><i class="bi bi-book" aria-hidden="true"></i> 書籍資料</h2>
+      <dl class="dl-grid">
+        <dt>書名</dt><dd>{{ listing.book.title }}</dd>
+        <dt>作者</dt><dd>{{ listing.book.author }}</dd>
+        <dt>出版社</dt><dd>{{ listing.book.publisher }}</dd>
+        <dt>版次</dt><dd>{{ listing.book.edition|default:"未填寫" }}</dd>
+        <dt>分類</dt><dd>{{ listing.book.get_category_display }}</dd>
+        <dt>ISBN</dt><dd class="num">{{ listing.book.isbn }}</dd>
+        <dt>上架時間</dt><dd class="num">{{ listing.created_at|date:"Y/m/d H:i" }}</dd>
+      </dl>
+      <hr class="divider">
+      <a class="link-quiet" href="{% url 'catalog:book_detail' listing.book.isbn %}">
+        查看這本書的所有刊登 <i class="bi bi-arrow-right" aria-hidden="true"></i>
+      </a>
+    </section>
   </div>
 </div>
 {% endblock %}

@@ -1,0 +1,7 @@
+{% comment %}暱稱首字頭像；帳號已刪除時顯示灰色圖示。用法：{% include "includes/avatar.html" with person=order.seller size="sm" %}{% endcomment %}
+{% load ui %}
+{% if person %}
+  <span class="avatar{% if size %} avatar-{{ size }}{% endif %}" aria-hidden="true">{{ person|initial }}</span>
+{% else %}
+  <span class="avatar is-deleted{% if size %} avatar-{{ size }}{% endif %}" aria-hidden="true"><i class="bi bi-person"></i></span>
+{% endif %}

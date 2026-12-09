@@ -1,12 +1,18 @@
 {% extends "base.html" %}
 {% block title %}找不到頁面｜二手書交易平台{% endblock %}
 {% block content %}
-<div class="card form-narrow mx-auto text-center">
-  <div class="card-body p-4 p-md-5">
-    <div class="display-5 text-secondary mb-3"><i class="bi bi-search"></i></div>
-    <h1 class="h4 fw-bold mb-2">找不到頁面</h1>
-    <p class="text-body-secondary mb-4">這個頁面不存在，或已經被移除。</p>
-    <a class="btn btn-primary" href="/"><i class="bi bi-house"></i> 回首頁</a>
+<div class="result-page">
+  <div class="result-code" aria-hidden="true">404</div>
+  <h1>找不到頁面</h1>
+  <p>這個頁面不存在，或已經被移除。也許這本書已經找到新主人了。</p>
+  <form class="nav-search mx-auto mb-4" role="search" method="get" action="/" style="max-width: 24rem;">
+    <div class="search-field">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input class="form-control" type="search" name="q" placeholder="搜尋書名、作者或 ISBN" aria-label="搜尋書名、作者或 ISBN">
+    </div>
+  </form>
+  <div class="result-actions">
+    <a class="btn btn-primary" href="/"><i class="bi bi-house" aria-hidden="true"></i> 回首頁</a>
   </div>
 </div>
 {% endblock %}

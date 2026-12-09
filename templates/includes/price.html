@@ -1,0 +1,2 @@
+{% comment %}價格：幣別小字、數字大字並加千分位。用法：{% include "includes/price.html" with amount=listing.price size="lg" %}{% endcomment %}
+{% load ui %}<span class="price{% if size %} price-{{ size }}{% endif %}{% if brand %} price-brand{% endif %}"><span class="cur">NT$</span>{{ amount|money }}</span>
