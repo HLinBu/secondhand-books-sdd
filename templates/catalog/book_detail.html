@@ -1,74 +1,88 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load ui catalog_tags %}
 {% block title %}{{ book.title }}｜二手書交易平台{% endblock %}
 {% block content %}
 {# 書籍頁（OP-12、FR-013）：書目資料與該書目下上架中的刊登 #}
-<div class="card mb-4">
-  <div class="card-body p-3 p-md-4">
-    <div class="row g-3 g-md-4">
-      <div class="col-4 col-md-3 col-lg-2">
-        {% if book.cover %}
-          <img class="card-cover w-100 rounded" src="{{ book.cover.url }}" alt="{{ book.title }}的封面">
-        {% else %}
-          <div class="card-cover d-flex align-items-center justify-content-center rounded text-secondary">
-            <i class="bi bi-book fs-1"></i>
+<nav aria-label="目前位置">
+  <ol class="crumbs">
+    <li><a href="/">首頁</a></li>
+    <li><a href="{% url 'catalog:home' %}?category={{ book.category }}">{{ book.get_category_display }}</a></li>
+    <li><span aria-current="page">{{ book.title }}</span></li>
+  </ol>
+</nav>
+
+<section class="panel mb-5" aria-labelledby="bookTitle">
+  <div class="book-hero">
+    <div>
+      {% if book.cover %}
+        {% include "includes/cover.html" with src=book.cover.url book=book alt=book.title|add:"的封面" size="lg" %}
+      {% else %}
+        {% include "includes/cover.html" with src="" book=book alt=book.title|add:"（沒有封面圖片）" size="lg" %}
+      {% endif %}
+    </div>
+    <div class="min-w-0">
+      <a class="tag tag-brand" href="{% url 'catalog:home' %}?category={{ book.category }}"><i class="bi {{ book.category|category_icon }}" aria-hidden="true"></i> {{ book.get_category_display }}</a>
+      <h1 id="bookTitle">{{ book.title }}</h1>
+      <p class="text-body-secondary mb-4">{{ book.author }}</p>
+      <dl class="dl-grid">
+        <dt>出版社</dt><dd>{{ book.publisher }}</dd>
+        <dt>版次</dt><dd>{{ book.edition|default:"未填寫" }}</dd>
+        <dt>ISBN</dt><dd class="num">{{ book.isbn }}</dd>
+      </dl>
+      <div class="book-hero-foot">
+        {% if listings %}
+          <div class="book-stat">
+            <span class="book-stat-label">{{ listings|length }} 筆上架中・最低</span>
+            {% include "includes/price.html" with amount=listings.0.price size="" brand=True %}
           </div>
         {% endif %}
-      </div>
-      <div class="col-8 col-md-9 col-lg-10">
-        <span class="badge rounded-pill text-bg-light border mb-2">{{ book.get_category_display }}</span>
-        <h1 class="h3 fw-bold mb-1">{{ book.title }}</h1>
-        <p class="text-body-secondary mb-3">{{ book.author }}</p>
-        <dl class="row small mb-3">
-          <dt class="col-4 col-md-2 text-body-secondary fw-normal">出版社</dt>
-          <dd class="col-8 col-md-10 mb-1">{{ book.publisher }}</dd>
-          <dt class="col-4 col-md-2 text-body-secondary fw-normal">版次</dt>
-          <dd class="col-8 col-md-10 mb-1">{{ book.edition|default:"未填寫" }}</dd>
-          <dt class="col-4 col-md-2 text-body-secondary fw-normal">ISBN</dt>
-          <dd class="col-8 col-md-10 mb-0">{{ book.isbn }}</dd>
-        </dl>
-        <a class="btn btn-outline-primary btn-sm" href="{% url 'catalog:listing_create' %}?isbn={{ book.isbn|urlencode }}">
-          <i class="bi bi-plus-lg"></i> 我也要賣這本
+        <a class="btn btn-outline-primary" href="{% url 'catalog:listing_create' %}?isbn={{ book.isbn|urlencode }}">
+          <i class="bi bi-plus-lg" aria-hidden="true"></i> 我也要賣這本
         </a>
       </div>
     </div>
   </div>
-</div>
+</section>
 
-<div class="d-flex justify-content-between align-items-baseline mb-3">
-  <h2 class="h5 fw-bold mb-0">這本書的刊登</h2>
-  <span class="small text-body-secondary">{{ listings|length }} 筆上架中，價格由低到高</span>
-</div>
-
-{% if listings %}
-  <div class="list-group mb-4">
-    {% for listing in listings %}
-      <a class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3"
-         href="{% url 'catalog:listing_detail' listing.pk %}">
-        {% with photo=listing.photos.all.0 %}
-          {% if photo %}
-            <img class="card-cover rounded flex-shrink-0" style="width: 4rem;" src="{{ photo.image.url }}" alt="實拍照片" loading="lazy">
-          {% else %}
-            <div class="card-cover rounded flex-shrink-0 d-flex align-items-center justify-content-center text-secondary" style="width: 4rem;">
-              <i class="bi bi-book"></i>
-            </div>
-          {% endif %}
-        {% endwith %}
-        <div class="flex-grow-1 overflow-hidden">
-          <div class="fw-bold text-primary">NT$ {{ listing.price }}</div>
-          <div class="small text-truncate">{{ listing.condition_note }}</div>
-          <div class="small text-body-secondary"><i class="bi bi-person"></i> {{ listing.seller|user_name }}</div>
-        </div>
-        <i class="bi bi-chevron-right text-body-secondary"></i>
-      </a>
-    {% endfor %}
+<section aria-labelledby="listingsTitle">
+  <div class="section-head">
+    <h2 class="section-title" id="listingsTitle">這本書的刊登</h2>
+    <span class="small text-body-secondary">{{ listings|length }} 筆上架中，價格由低到高</span>
   </div>
-{% else %}
-  <div class="card">
-    <div class="card-body text-center text-body-secondary py-5">
-      <i class="bi bi-inbox fs-1 d-block mb-2"></i>
-      目前沒有上架中的刊登。
+
+  {% if listings %}
+    <ul class="row-list">
+      {% for listing in listings %}
+        <li class="row-item is-link">
+          {% with photo=listing.photos.all.0 %}
+            {% if photo %}
+              {% include "includes/cover.html" with src=photo.image.url book=book alt="" size="sm" %}
+            {% else %}
+              {% include "includes/cover.html" with src="" book=book alt="" size="sm" %}
+            {% endif %}
+          {% endwith %}
+          <div class="row-main">
+            <a class="stretched" href="{% url 'catalog:listing_detail' listing.pk %}">
+              {% include "includes/price.html" with amount=listing.price size="" %}
+              <span class="visually-hidden">，查看這筆刊登</span>
+            </a>
+            <p class="row-note">{{ listing.condition_note }}</p>
+            <p class="row-meta">
+              <span>{% include "includes/avatar.html" with person=listing.seller size="sm" %} {{ listing.seller|user_name }}</span>
+              <span class="num"><i class="bi bi-clock" aria-hidden="true"></i> {{ listing.created_at|date:"Y/m/d" }} 上架</span>
+            </p>
+          </div>
+          <i class="bi bi-chevron-right row-chevron" aria-hidden="true"></i>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-state-icon" aria-hidden="true"><i class="bi bi-inbox"></i></span>
+      <p class="empty-state-title">目前沒有上架中的刊登。</p>
+      <p>手上剛好有這本書嗎？上架給下一位讀者吧。</p>
+      <p><a class="btn btn-primary" href="{% url 'catalog:listing_create' %}?isbn={{ book.isbn|urlencode }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> 我也要賣這本</a></p>
     </div>
-  </div>
-{% endif %}
+  {% endif %}
+</section>
 {% endblock %}

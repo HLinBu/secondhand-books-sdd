@@ -1,0 +1,21 @@
+{% comment %}
+訂單操作頁（出貨、取消、爭議、評價）上方的訂單摘要。
+用法：{% include "includes/order_context.html" with order=order counterpart_label="買家" counterpart=order.buyer %}
+{% endcomment %}
+{% load ui %}
+<div class="confirm-item mini-book mt-0">
+  {% with photo=order.listing.photos.first %}
+    {% if photo %}
+      {% include "includes/cover.html" with src=photo.image.url book=order.listing.book alt="" size="xs" %}
+    {% else %}
+      {% include "includes/cover.html" with src="" book=order.listing.book alt="" size="xs" %}
+    {% endif %}
+  {% endwith %}
+  <div class="mini-book-main">
+    <p class="mini-book-title">{{ order.listing.book.title }}</p>
+    <p class="mini-book-meta mb-0">
+      <span class="num">訂單 #{{ order.pk }}</span>・{{ counterpart_label }} {{ counterpart|user_name }}
+    </p>
+  </div>
+  {% include "includes/price.html" with amount=order.price size="sm" %}
+</div>

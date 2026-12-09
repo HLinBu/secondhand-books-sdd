@@ -2,26 +2,37 @@
 {% block title %}下架刊登｜二手書交易平台{% endblock %}
 {% block content %}
 {# 下架確認（OP-09）：送出後刊登轉為「已下架」 #}
-<div class="form-narrow">
-  <div class="card">
-    <div class="card-body p-4">
-      <h1 class="h4 fw-bold mb-3">確定要下架這筆刊登嗎？</h1>
-      <div class="border rounded p-3 mb-3">
-        <div class="fw-bold">{{ listing.book.title }}</div>
-        <div class="small text-body-secondary">{{ listing.book.author }}</div>
-        <div class="fw-bold text-primary mt-1">NT$ {{ listing.price }}</div>
-      </div>
-      <p class="small text-body-secondary">
-        下架後不會出現在搜尋結果與書籍頁，買家也無法下單。下架後不能重新上架；之後想再賣這本書，需要建立新的刊登。
-      </p>
-      <form method="post">
-        {% csrf_token %}
-        <div class="d-grid gap-2">
-          <button class="btn btn-danger" type="submit"><i class="bi bi-eye-slash"></i> 確定下架</button>
-          <a class="btn btn-outline-secondary" href="{% url 'catalog:listing_mine' %}">取消</a>
-        </div>
-      </form>
+<div class="form-page-narrow">
+  <div class="card auth-card">
+    <div class="text-center">
+      <span class="confirm-icon" aria-hidden="true"><i class="bi bi-eye-slash"></i></span>
+      <h1 class="h4 fw-bold mb-2">確定要下架這筆刊登嗎？</h1>
     </div>
+    <div class="confirm-item mini-book">
+      {% with photo=listing.photos.all.0 %}
+        {% if photo %}
+          {% include "includes/cover.html" with src=photo.image.url book=listing.book alt="" size="xs" %}
+        {% else %}
+          {% include "includes/cover.html" with src="" book=listing.book alt="" size="xs" %}
+        {% endif %}
+      {% endwith %}
+      <div class="mini-book-main">
+        <p class="mini-book-title">{{ listing.book.title }}</p>
+        <p class="mini-book-meta mb-1">{{ listing.book.author }}</p>
+        {% include "includes/price.html" with amount=listing.price size="sm" %}
+      </div>
+    </div>
+    <ul class="consequences mb-4">
+      <li><i class="bi bi-search" aria-hidden="true"></i><span>下架後不會出現在搜尋結果與書籍頁，買家也無法下單。</span></li>
+      <li><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>下架後不能重新上架；之後想再賣這本書，需要建立新的刊登。</span></li>
+    </ul>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-actions form-actions-block mt-0">
+        <button class="btn btn-danger btn-lg" type="submit"><i class="bi bi-eye-slash" aria-hidden="true"></i> 確定下架</button>
+        <a class="btn btn-ghost" href="{% url 'catalog:listing_mine' %}">取消，保留刊登</a>
+      </div>
+    </form>
   </div>
 </div>
 {% endblock %}

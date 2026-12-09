@@ -1,27 +1,24 @@
 {% extends "base.html" %}
 {% block title %}登入｜二手書交易平台{% endblock %}
 {% block content %}
-<div class="form-narrow">
-  <div class="page-header text-center">
-    <h1>登入</h1>
-    <p class="text-body-secondary mb-0">使用註冊時的 Email 與密碼登入。</p>
-  </div>
-
-  <div class="card">
-    <div class="card-body p-4">
-      <form method="post" novalidate>
-        {% csrf_token %}
-        {% include "includes/form_fields.html" with form=form %}
-        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-        <button type="submit" class="btn btn-primary w-100">
-          <i class="bi bi-box-arrow-in-right"></i> 登入
-        </button>
-      </form>
+<div class="form-page-narrow">
+  <div class="card auth-card">
+    <div class="page-head page-head-center mb-4">
+      <span class="auth-mark" aria-hidden="true"><i class="bi bi-book-half"></i></span>
+      <h1>歡迎回來</h1>
+      <p class="lead-text">使用註冊時的 Email 與密碼登入。</p>
     </div>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "includes/form_fields.html" with form=form %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <div class="form-actions form-actions-block">
+        <button type="submit" class="btn btn-primary btn-lg">
+          <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> 登入
+        </button>
+      </div>
+    </form>
   </div>
-
-  <p class="text-center mt-3 mb-0">
-    還沒有帳號？<a href="{% url 'accounts:register' %}">免費註冊</a>
-  </p>
+  <p class="form-foot">還沒有帳號？<a href="{% url 'accounts:register' %}">免費註冊</a></p>
 </div>
 {% endblock %}

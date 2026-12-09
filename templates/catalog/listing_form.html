@@ -5,91 +5,129 @@
 {% endcomment %}
 {% block title %}{% if listing %}修改刊登{% else %}上架二手書{% endif %}｜二手書交易平台{% endblock %}
 {% block content %}
-<div class="mx-auto" style="max-width: 44rem;">
-  <div class="page-header">
-    {% if listing %}
-      <h1>修改刊登</h1>
-      <p class="text-body-secondary mb-0">只有「上架中」的刊登可以修改書況說明與價格。</p>
-    {% else %}
-      <h1>上架二手書</h1>
-      <p class="text-body-secondary mb-0">一筆刊登代表一本實體書；先輸入 ISBN，再填寫書況、價格並上傳實拍照片。</p>
-    {% endif %}
+<div class="form-page">
+  <nav aria-label="目前位置">
+    <ol class="crumbs">
+      <li><a href="{% url 'catalog:listing_mine' %}">我的刊登</a></li>
+      <li><span aria-current="page">{% if listing %}修改刊登{% else %}上架二手書{% endif %}</span></li>
+    </ol>
+  </nav>
+  <div class="page-head">
+    <div>
+      {% if listing %}
+        <h1>修改刊登</h1>
+        <p class="lead-text">只有「上架中」的刊登可以修改書況說明與價格。</p>
+      {% else %}
+        <h1>上架二手書</h1>
+        <p class="lead-text">一筆刊登代表一本實體書；先輸入 ISBN，再填寫書況、價格並上傳實拍照片。</p>
+      {% endif %}
+    </div>
   </div>
 
   {% if not listing %}
     {# OP-06：依 ISBN 帶入平台既有的書目 #}
-    <div class="card mb-3">
-      <div class="card-body p-3 p-md-4">
-        <h2 class="h6 fw-bold mb-3">用 ISBN 帶入書目</h2>
-        <form class="input-group" method="get" action="{% url 'catalog:listing_create' %}">
-          <input class="form-control" type="text" name="isbn" value="{{ isbn }}" inputmode="numeric"
-                 placeholder="輸入 10 或 13 碼 ISBN" aria-label="ISBN" required>
-          <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i> 帶入書目</button>
-        </form>
-        {% if book %}
-          <div class="alert alert-success mt-3 mb-0">
-            <i class="bi bi-check-circle"></i> 已帶入平台既有的書目資料，接著填寫書況、價格與照片即可。
-          </div>
-        {% elif isbn %}
-          <div class="alert alert-warning mt-3 mb-0">
-            <i class="bi bi-info-circle"></i> 平台還沒有這個 ISBN 的書目，請手動填寫下方的書目資料。
-          </div>
-        {% endif %}
+    <section class="form-section" aria-labelledby="stepIsbn">
+      <div class="form-section-head">
+        <span class="form-section-num" aria-hidden="true">1</span>
+        <div>
+          <h2 class="form-section-title" id="stepIsbn">用 ISBN 帶入書目</h2>
+          <p class="form-section-desc">ISBN 印在書背條碼上方或版權頁，10 或 13 碼。平台已有的書會自動帶入書名、作者與封面。</p>
+        </div>
       </div>
-    </div>
+      <form class="isbn-lookup" method="get" action="{% url 'catalog:listing_create' %}">
+        <div class="search-field">
+          <i class="bi bi-upc-scan" aria-hidden="true"></i>
+          <label class="visually-hidden" for="isbnLookup">ISBN</label>
+          <input class="form-control num" id="isbnLookup" type="text" name="isbn" value="{{ isbn }}" inputmode="numeric"
+                 placeholder="例如 9789861234567" autocomplete="off" required>
+        </div>
+        <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search" aria-hidden="true"></i> 帶入書目</button>
+      </form>
+      {% if book %}
+        <div class="notice notice-success mt-3"><i class="bi bi-check-circle-fill" aria-hidden="true"></i><div>已帶入平台既有的書目資料，接著填寫書況、價格與照片即可。</div></div>
+      {% elif isbn %}
+        <div class="notice notice-warning mt-3"><i class="bi bi-info-circle-fill" aria-hidden="true"></i><div>平台還沒有這個 ISBN 的書目，請手動填寫下方的書目資料。</div></div>
+      {% endif %}
+    </section>
   {% endif %}
 
-  <form method="post" enctype="multipart/form-data">
+  <form method="post" enctype="multipart/form-data" class="mt-4" novalidate>
     {% csrf_token %}
+    {% include "includes/form_errors.html" with form=listing_form form2=book_form %}
 
-    <div class="card mb-3">
-      <div class="card-body p-3 p-md-4">
-        <h2 class="h6 fw-bold mb-3">書目資料</h2>
-        {% if book %}
-          {% if not listing %}<input type="hidden" name="isbn" value="{{ book.isbn }}">{% endif %}
-          <div class="d-flex gap-3">
-            {% if book.cover %}
-              <img class="card-cover rounded flex-shrink-0" style="width: 5.5rem;" src="{{ book.cover.url }}" alt="{{ book.title }}的封面">
-            {% else %}
-              <div class="card-cover rounded flex-shrink-0 d-flex align-items-center justify-content-center text-secondary" style="width: 5.5rem;">
-                <i class="bi bi-book fs-3"></i>
-              </div>
-            {% endif %}
-            <div>
-              <div class="fw-bold">{{ book.title }}</div>
-              <div class="small text-body-secondary mb-2">{{ book.author }}</div>
-              <div class="small">
-                {{ book.publisher }}{% if book.edition %}・{{ book.edition }}{% endif %}・{{ book.get_category_display }}
-              </div>
-              <div class="small text-body-secondary">ISBN {{ book.isbn }}</div>
-            </div>
-          </div>
-        {% else %}
-          {% include "includes/form_fields.html" with form=book_form %}
-        {% endif %}
+    <section class="form-section" aria-labelledby="stepBook">
+      <div class="form-section-head">
+        <span class="form-section-num" aria-hidden="true">{% if listing %}1{% else %}2{% endif %}</span>
+        <div>
+          <h2 class="form-section-title" id="stepBook">書目資料</h2>
+          {% if not book %}<p class="form-section-desc">標示 <span class="req">*</span> 的欄位必填。</p>{% endif %}
+        </div>
       </div>
-    </div>
-
-    <div class="card mb-3">
-      <div class="card-body p-3 p-md-4">
-        <h2 class="h6 fw-bold mb-3">書況{% if not listing %}、價格與照片{% else %}與價格{% endif %}</h2>
-        {% include "includes/form_fields.html" with form=listing_form %}
-        {% if listing %}
-          <div class="form-label">實拍照片</div>
-          <div class="d-flex flex-wrap gap-2">
-            {% for photo in listing.photos.all %}
-              <img class="card-cover rounded" style="width: 4.5rem;" src="{{ photo.image.url }}" alt="實拍照片 {{ forloop.counter }}">
-            {% endfor %}
+      {% if book %}
+        {% if not listing %}<input type="hidden" name="isbn" value="{{ book.isbn }}">{% endif %}
+        <div class="mini-book">
+          {% if book.cover %}
+            {% include "includes/cover.html" with src=book.cover.url book=book alt=book.title|add:"的封面" size="md" %}
+          {% else %}
+            {% include "includes/cover.html" with src="" book=book alt="" size="md" %}
+          {% endif %}
+          <div class="mini-book-main">
+            <p class="mini-book-title">{{ book.title }}</p>
+            <p class="mini-book-meta">{{ book.author }}</p>
+            <p class="small mb-1">{{ book.publisher }}{% if book.edition %}・{{ book.edition }}{% endif %}・{{ book.get_category_display }}</p>
+            <p class="small text-body-secondary mb-0 num">ISBN {{ book.isbn }}</p>
           </div>
-          <div class="form-text">照片上架後不能更換；需要換照片時，請下架後重新上架。</div>
-        {% endif %}
-      </div>
-    </div>
+        </div>
+      {% else %}
+        <div class="row gx-3">
+          <div class="col-sm-7">{% include "includes/form_field.html" with field=book_form.isbn prefix=None %}</div>
+          <div class="col-sm-5">{% include "includes/form_field.html" with field=book_form.category prefix=None %}</div>
+          <div class="col-12">{% include "includes/form_field.html" with field=book_form.title prefix=None %}</div>
+          <div class="col-sm-6">{% include "includes/form_field.html" with field=book_form.author prefix=None %}</div>
+          <div class="col-sm-6">{% include "includes/form_field.html" with field=book_form.publisher prefix=None %}</div>
+          <div class="col-sm-6">{% include "includes/form_field.html" with field=book_form.edition prefix=None %}</div>
+          <div class="col-12">{% include "includes/form_field.html" with field=book_form.cover prefix=None %}</div>
+        </div>
+      {% endif %}
+    </section>
 
-    <div class="d-grid gap-2 d-sm-flex justify-content-sm-end mb-4">
-      <a class="btn btn-outline-secondary" href="{% url 'catalog:listing_mine' %}">取消</a>
-      <button class="btn btn-primary px-4" type="submit">
-        {% if listing %}<i class="bi bi-check-lg"></i> 儲存修改{% else %}<i class="bi bi-upload"></i> 上架{% endif %}
+    <section class="form-section" aria-labelledby="stepCondition">
+      <div class="form-section-head">
+        <span class="form-section-num" aria-hidden="true">{% if listing %}2{% else %}3{% endif %}</span>
+        <div>
+          <h2 class="form-section-title" id="stepCondition">書況與價格</h2>
+          <p class="form-section-desc">寫得越清楚，買家越放心，也越少售後爭議。</p>
+        </div>
+      </div>
+      {% include "includes/form_field.html" with field=listing_form.condition_note prefix=None %}
+      <div class="row">
+        <div class="col-sm-6">{% include "includes/form_field.html" with field=listing_form.price prefix="NT$" %}</div>
+      </div>
+    </section>
+
+    <section class="form-section" aria-labelledby="stepPhotos">
+      <div class="form-section-head">
+        <span class="form-section-num" aria-hidden="true">{% if listing %}3{% else %}4{% endif %}</span>
+        <div>
+          <h2 class="form-section-title" id="stepPhotos">實拍照片</h2>
+          <p class="form-section-desc">{% if listing %}照片上架後不能更換；需要換照片時，請下架後重新上架。{% else %}拍下封面、書背與有劃記或瑕疵的頁面。{% endif %}</p>
+        </div>
+      </div>
+      {% if listing %}
+        <ul class="photo-strip">
+          {% for photo in listing.photos.all %}
+            <li><img src="{{ photo.image.url }}" alt="實拍照片 {{ forloop.counter }}"></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        {% include "includes/form_field.html" with field=listing_form.photos prefix=None %}
+      {% endif %}
+    </section>
+
+    <div class="form-actions">
+      <a class="btn btn-ghost" href="{% url 'catalog:listing_mine' %}">取消</a>
+      <button class="btn btn-primary btn-lg" type="submit">
+        {% if listing %}<i class="bi bi-check-lg" aria-hidden="true"></i> 儲存修改{% else %}<i class="bi bi-upload" aria-hidden="true"></i> 上架{% endif %}
       </button>
     </div>
   </form>

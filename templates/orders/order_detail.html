@@ -2,241 +2,243 @@
 {% load ui order_tags %}
 {% block title %}訂單 #{{ order.pk }}｜二手書交易平台{% endblock %}
 {% block content %}
-<nav class="small mb-2">
-  <a class="text-decoration-none" href="{% url 'orders:order_list' %}{% if not is_buyer %}?role=seller{% endif %}">
-    <i class="bi bi-chevron-left"></i> 我的訂單
-  </a>
+<nav aria-label="目前位置">
+  <ol class="crumbs">
+    <li><a href="{% url 'orders:order_list' %}{% if not is_buyer %}?role=seller{% endif %}">我的訂單{% if is_buyer %}・我買的{% else %}・我賣的{% endif %}</a></li>
+    <li><span aria-current="page">訂單 #{{ order.pk }}</span></li>
+  </ol>
 </nav>
 
-<div class="page-header d-flex flex-wrap align-items-center gap-2">
-  <h1 class="mb-0">訂單 #{{ order.pk }}</h1>
-  {% order_status_badge order %}
-  <span class="small text-body-secondary">{% if is_buyer %}我是買家{% else %}我是賣家{% endif %}</span>
+<div class="page-head">
+  <div>
+    <div class="order-head">
+      <h1 class="page-title num">訂單 #{{ order.pk }}</h1>
+      <span class="status-lg">{% order_status_badge order %}</span>
+    </div>
+    <p class="order-sub">
+      <span><i class="bi {% if is_buyer %}bi-bag{% else %}bi-shop{% endif %}" aria-hidden="true"></i> {% if is_buyer %}我是買家{% else %}我是賣家{% endif %}</span>
+      <span class="num"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ order.created_at|date:"Y/m/d H:i" }} 成立</span>
+    </p>
+  </div>
 </div>
 
-<div class="row g-3">
-  {# 手機上先看到「下一步」，桌機放在右欄 #}
-  <div class="col-lg-4 order-lg-last">
-    <div class="card">
-      <div class="card-body p-4">
-        <h2 class="h6 fw-bold mb-2"><i class="bi bi-signpost-2"></i> 下一步</h2>
-        <p class="mb-2">{{ next_step }}</p>
+<div class="order-layout">
+  {# 交易進度：待出貨 → 運送中 → 待確認收貨 → 訂單完成（取消、爭議另有終點） #}
+  <section class="panel" aria-labelledby="progressTitle">
+    <h2 class="visually-hidden" id="progressTitle">交易進度</h2>
+    {% order_steps order shipment dispute as steps %}
+    <ol class="stepper">
+      {% for step in steps %}
+        <li class="step is-{{ step.state }}"{% if step.state == "current" or step.state == "alert" %} aria-current="step"{% endif %}>
+          <span class="step-dot" aria-hidden="true">{% if step.icon %}<i class="bi bi-{{ step.icon }}"></i>{% else %}{{ forloop.counter }}{% endif %}</span>
+          <span class="step-text">
+            <span class="step-label">{{ step.label }}</span>
+            <span class="visually-hidden">（{% if step.state == "done" or step.state == "complete" %}已完成{% elif step.state == "upcoming" %}尚未開始{% elif step.state == "cancelled" %}訂單已取消{% else %}目前進度{% endif %}）</span>
+            {% if step.time %}<span class="step-time">{{ step.time|date:"n/j H:i" }}</span>{% endif %}
+          </span>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  {# 下一步：手機上排在進度條下方，桌機固定在右欄 #}
+  <aside class="order-aside" aria-labelledby="nextTitle">
+    <div class="callout {% if 'ship' in actions or 'pickup' in actions or 'confirm' in actions or 'review' in actions %}is-action{% elif dispute and not dispute.ruling %}is-alert{% elif order.is_in_progress %}is-wait{% else %}is-done{% endif %}">
+      <div class="callout-main">
+        <h2 class="eyebrow mb-0" id="nextTitle">
+          {% if 'ship' in actions or 'pickup' in actions or 'confirm' in actions or 'review' in actions %}
+            <i class="bi bi-hand-index-thumb" aria-hidden="true"></i> 下一步：輪到你了
+          {% elif dispute and not dispute.ruling %}
+            <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> 下一步：等待管理員裁決
+          {% elif order.is_in_progress %}
+            <i class="bi bi-hourglass-split" aria-hidden="true"></i> 下一步：等待對方
+          {% else %}
+            <i class="bi bi-flag" aria-hidden="true"></i> 這筆訂單已結束
+          {% endif %}
+        </h2>
+        <p class="callout-text">{{ next_step }}</p>
         {% if ship_deadline %}
-          <p class="small text-body-secondary mb-2">
-            <i class="bi bi-clock"></i> {{ ship_deadline|date:"Y/m/d H:i" }} 前沒有出貨，訂單會自動取消。
-          </p>
+          <p class="deadline"><i class="bi bi-clock" aria-hidden="true"></i><span><strong class="num">{{ ship_deadline|date:"Y/m/d H:i" }}</strong> 前沒有出貨，訂單會自動取消。</span></p>
         {% endif %}
         {% if confirm_deadline %}
-          <p class="small text-body-secondary mb-2">
-            <i class="bi bi-clock"></i> {{ confirm_deadline|date:"Y/m/d H:i" }} 前沒有確認也沒有提出爭議，訂單會自動完成。
-          </p>
+          <p class="deadline"><i class="bi bi-clock" aria-hidden="true"></i><span><strong class="num">{{ confirm_deadline|date:"Y/m/d H:i" }}</strong> 前沒有確認也沒有提出爭議，訂單會自動完成。</span></p>
+        {% endif %}
+        {% if "review" in actions %}
+          <p class="deadline"><i class="bi bi-clock" aria-hidden="true"></i><span><strong class="num">{{ review_deadline|date:"Y/m/d H:i" }}</strong> 前可以評價對方。</span></p>
         {% endif %}
 
-        {% if actions %}
-          <div class="d-grid gap-2 mt-3">
+        {% if "ship" in actions or "pickup" in actions or "confirm" in actions or "review" in actions %}
+          <div class="callout-actions">
             {% if "ship" in actions %}
-              <a class="btn btn-primary" href="{% url 'orders:order_ship' order.pk %}"><i class="bi bi-truck"></i> 標記出貨</a>
+              <a class="btn btn-primary btn-lg" href="{% url 'orders:order_ship' order.pk %}"><i class="bi bi-truck" aria-hidden="true"></i> 標記出貨</a>
             {% endif %}
             {% if "pickup" in actions %}
               <form method="post" action="{% url 'orders:order_pickup' order.pk %}" class="d-grid">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-primary"><i class="bi bi-box-seam"></i> 我已取貨</button>
+                <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-box-seam" aria-hidden="true"></i> 我已取貨</button>
               </form>
             {% endif %}
             {% if "confirm" in actions %}
               <form method="post" action="{% url 'orders:order_confirm' order.pk %}" class="d-grid">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-primary"><i class="bi bi-check2-all"></i> 確認收貨</button>
+                <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-check2-all" aria-hidden="true"></i> 確認收貨</button>
               </form>
             {% endif %}
             {% if "review" in actions %}
-              <a class="btn btn-primary" href="{% url 'orders:order_review' order.pk %}"><i class="bi bi-star"></i> 評價對方</a>
-            {% endif %}
-            {% if "dispute" in actions %}
-              <a class="btn btn-outline-danger" href="{% url 'orders:order_dispute' order.pk %}"><i class="bi bi-exclamation-triangle"></i> 提出爭議</a>
-            {% endif %}
-            {% if "cancel" in actions %}
-              <a class="btn btn-outline-secondary" href="{% url 'orders:order_cancel' order.pk %}"><i class="bi bi-x-circle"></i> 取消訂單</a>
+              <a class="btn btn-primary btn-lg" href="{% url 'orders:order_review' order.pk %}"><i class="bi bi-star" aria-hidden="true"></i> 評價對方</a>
             {% endif %}
           </div>
         {% endif %}
       </div>
-    </div>
-  </div>
 
-  <div class="col-lg-8">
-    {# 書與成交價 #}
-    <div class="card mb-3">
-      <div class="card-body d-flex gap-3 align-items-center">
-        {% with photo=order.listing.photos.first %}
-          {% if photo %}
-            <img src="{{ photo.image.url }}" alt="" class="rounded flex-shrink-0" style="width: 64px; height: 84px; object-fit: cover;">
-          {% else %}
-            <div class="card-cover rounded flex-shrink-0 d-flex align-items-center justify-content-center text-secondary" style="width: 64px;">
-              <i class="bi bi-book fs-4"></i>
+      {# 取消、爭議等不可逆的操作：和主要按鈕分開，附上說明 #}
+      {% if "dispute" in actions or "cancel" in actions %}
+        <div class="callout-more">
+          <h3 class="callout-more-title">遇到問題？</h3>
+          {% if "dispute" in actions %}
+            <div class="more-action">
+              <a class="btn btn-outline-danger btn-sm" href="{% url 'orders:order_dispute' order.pk %}"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> 提出爭議</a>
+              <p>書況與描述不符時使用，需要附上照片。提出後由管理員裁決。</p>
             </div>
           {% endif %}
+          {% if "cancel" in actions %}
+            <div class="more-action">
+              <a class="btn btn-outline-danger btn-sm" href="{% url 'orders:order_cancel' order.pk %}"><i class="bi bi-x-circle" aria-hidden="true"></i> 取消訂單</a>
+              <p>出貨前可以取消，取消後無法復原。</p>
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </aside>
+
+  <div class="stack">
+    {# 訂單內容 #}
+    <section class="panel" aria-labelledby="summaryTitle">
+      <h2 class="panel-title" id="summaryTitle"><i class="bi bi-receipt" aria-hidden="true"></i> 訂單內容</h2>
+      <div class="mini-book mb-4">
+        {% with photo=order.listing.photos.first %}
+          {% if photo %}
+            {% include "includes/cover.html" with src=photo.image.url book=order.listing.book alt="" size="sm" %}
+          {% else %}
+            {% include "includes/cover.html" with src="" book=order.listing.book alt="" size="sm" %}
+          {% endif %}
         {% endwith %}
-        <div class="flex-grow-1" style="min-width: 0;">
-          <h2 class="h6 fw-bold mb-1">{{ order.listing.book.title }}</h2>
-          <p class="small text-body-secondary mb-1">{{ order.listing.book.author }}</p>
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <span class="fw-bold text-primary">NT$ {{ order.price }}</span>
-            {% url 'catalog:listing_detail' order.listing_id as listing_url %}
-            {% if listing_url %}<a class="small" href="{{ listing_url }}">查看刊登</a>{% endif %}
-          </div>
+        <div class="mini-book-main">
+          <p class="mini-book-title">{{ order.listing.book.title }}</p>
+          <p class="mini-book-meta">{{ order.listing.book.author }}</p>
+          {% url 'catalog:listing_detail' order.listing_id as listing_url %}
+          {% if listing_url %}<a class="link-quiet small" href="{{ listing_url }}">查看刊登 <i class="bi bi-arrow-right" aria-hidden="true"></i></a>{% endif %}
         </div>
       </div>
-      <ul class="list-group list-group-flush small">
-        <li class="list-group-item d-flex justify-content-between gap-3">
-          <span class="text-body-secondary">買家</span><span class="text-end">{{ order.buyer|user_name }}</span>
-        </li>
-        <li class="list-group-item d-flex justify-content-between gap-3">
-          <span class="text-body-secondary">賣家</span><span class="text-end">{{ order.seller|user_name }}</span>
-        </li>
-      </ul>
-    </div>
-
-    {# 交易進度 #}
-    <div class="card mb-3">
-      <div class="card-body p-4 pb-2">
-        <h2 class="h6 fw-bold mb-0"><i class="bi bi-list-check"></i> 交易進度</h2>
-      </div>
-      <ul class="list-group list-group-flush small">
-        <li class="list-group-item d-flex justify-content-between gap-3">
-          <span>下單</span><span class="text-body-secondary text-end">{{ order.created_at|date:"Y/m/d H:i" }}</span>
-        </li>
-        {% if shipment %}
-          <li class="list-group-item d-flex justify-content-between gap-3">
-            <span>賣家出貨</span><span class="text-body-secondary text-end">{{ shipment.shipped_at|date:"Y/m/d H:i" }}</span>
-          </li>
-          {% if shipment.picked_up_at %}
-            <li class="list-group-item d-flex justify-content-between gap-3">
-              <span>買家取貨</span><span class="text-body-secondary text-end">{{ shipment.picked_up_at|date:"Y/m/d H:i" }}</span>
-            </li>
-          {% endif %}
-        {% endif %}
-        {% if dispute %}
-          <li class="list-group-item d-flex justify-content-between gap-3">
-            <span>買家提出爭議</span><span class="text-body-secondary text-end">{{ dispute.created_at|date:"Y/m/d H:i" }}</span>
-          </li>
-          {% if dispute.ruled_at %}
-            <li class="list-group-item d-flex justify-content-between gap-3">
-              <span>管理員裁決：{{ dispute.get_ruling_display }}</span>
-              <span class="text-body-secondary text-end">{{ dispute.ruled_at|date:"Y/m/d H:i" }}</span>
-            </li>
-          {% endif %}
-        {% endif %}
-        {% if order.completed_at %}
-          <li class="list-group-item d-flex justify-content-between gap-3">
-            <span>訂單完成</span><span class="text-body-secondary text-end">{{ order.completed_at|date:"Y/m/d H:i" }}</span>
-          </li>
-        {% endif %}
-        {% if order.cancelled_at %}
-          <li class="list-group-item d-flex justify-content-between gap-3">
-            <span>訂單取消{% if order.cancel_reason %}：{{ order.get_cancel_reason_display }}{% endif %}</span>
-            <span class="text-body-secondary text-end">{{ order.cancelled_at|date:"Y/m/d H:i" }}</span>
-          </li>
-        {% endif %}
-      </ul>
-    </div>
+      <dl class="kv">
+        <div><dt>成交價</dt><dd>{% include "includes/price.html" with amount=order.price size="" brand=True %}</dd></div>
+        <div><dt>買家</dt><dd><span class="d-inline-flex align-items-center gap-2">{% include "includes/avatar.html" with person=order.buyer size="sm" %}{{ order.buyer|user_name }}</span></dd></div>
+        <div><dt>賣家</dt><dd><span class="d-inline-flex align-items-center gap-2">{% include "includes/avatar.html" with person=order.seller size="sm" %}{{ order.seller|user_name }}</span></dd></div>      </dl>
+    </section>
 
     {# 物流（模擬，FR-017） #}
     {% if shipment %}
-      <div class="card mb-3">
-        <div class="card-body p-4 pb-2">
-          <h2 class="h6 fw-bold mb-0"><i class="bi bi-truck"></i> 物流資訊</h2>
-        </div>
-        <ul class="list-group list-group-flush small">
-          <li class="list-group-item d-flex justify-content-between gap-3">
-            <span class="text-body-secondary">物流方式</span><span class="text-end">{{ shipment.get_method_display }}</span>
-          </li>
-          <li class="list-group-item d-flex justify-content-between gap-3">
-            <span class="text-body-secondary">託運單號</span><span class="text-end text-break">{{ shipment.tracking_number }}</span>
-          </li>
-          <li class="list-group-item d-flex justify-content-between gap-3">
-            <span class="text-body-secondary">物流狀態</span><span class="text-end">{{ shipment.get_status_display }}</span>
-          </li>
-        </ul>
-      </div>
+      <section class="panel" aria-labelledby="shipTitle">
+        <h2 class="panel-title" id="shipTitle"><i class="bi bi-truck" aria-hidden="true"></i> 物流資訊</h2>
+        <dl class="kv">
+          <div><dt>物流方式</dt><dd>{{ shipment.get_method_display }}</dd></div>
+          <div><dt>託運單號</dt><dd class="num">{{ shipment.tracking_number }}</dd></div>
+          <div><dt>物流狀態</dt><dd>{{ shipment.get_status_display }}</dd></div>
+        </dl>
+      </section>
     {% endif %}
 
     {# 收件資訊：recipient 來自 order.recipient_info_for(request.user)，看不到時是 None（FR-022、NFR-007） #}
-    <div class="card mb-3">
-      <div class="card-body p-4 {% if recipient %}pb-2{% endif %}">
-        <h2 class="h6 fw-bold mb-0"><i class="bi bi-geo-alt"></i> 收件資訊</h2>
-        {% if not recipient %}
-          <p class="small text-body-secondary mt-2 mb-0">
-            <i class="bi bi-shield-lock"></i> 訂單已經結束，不再顯示買家的收件資訊。
-          </p>
-        {% endif %}
-      </div>
+    <section class="panel" aria-labelledby="recipientTitle">
+      <h2 class="panel-title" id="recipientTitle"><i class="bi bi-geo-alt" aria-hidden="true"></i> 收件資訊</h2>
       {% if recipient %}
-        <ul class="list-group list-group-flush small">
-          <li class="list-group-item d-flex justify-content-between gap-3">
-            <span class="text-body-secondary">收件人</span><span class="text-end">{{ recipient.name }}</span>
-          </li>
-          <li class="list-group-item d-flex justify-content-between gap-3">
-            <span class="text-body-secondary">手機</span><span class="text-end">{{ recipient.phone }}</span>
-          </li>
-          <li class="list-group-item d-flex justify-content-between gap-3">
-            <span class="text-body-secondary flex-shrink-0">地址或門市</span>
-            <span class="text-end text-break">{{ recipient.address_or_store }}</span>
-          </li>
-        </ul>
+        <dl class="kv">
+          <div><dt>收件人</dt><dd>{{ recipient.name }}</dd></div>
+          <div><dt>手機</dt><dd class="num">{{ recipient.phone }}</dd></div>
+          <div><dt>地址或門市</dt><dd>{{ recipient.address_or_store }}</dd></div>
+        </dl>
+        <p class="small text-body-secondary mt-3 mb-0">
+          <i class="bi bi-shield-lock" aria-hidden="true"></i>
+          {% if is_buyer %}收件資訊只在訂單進行中提供給賣家。{% else %}請依這份資料出貨；訂單結束後就不再顯示。{% endif %}
+        </p>
+      {% else %}
+        <div class="notice"><i class="bi bi-shield-lock" aria-hidden="true"></i><div>訂單已經結束，不再顯示買家的收件資訊。</div></div>
       {% endif %}
-    </div>
+    </section>
 
     {# 爭議 #}
     {% if dispute %}
-      <div class="card mb-3">
-        <div class="card-body p-4">
-          <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-            <h2 class="h6 fw-bold mb-0"><i class="bi bi-exclamation-triangle"></i> 爭議</h2>
-            {% if dispute.ruling %}
-              <span class="status-badge muted">{{ dispute.get_ruling_display }}</span>
-            {% else %}
-              <span class="status-badge danger">尚未裁決</span>
-            {% endif %}
-          </div>
-          <p class="mb-2">{{ dispute.reason|linebreaksbr }}</p>
-          <div class="d-flex flex-wrap gap-2">
+      <section class="panel" aria-labelledby="disputeTitle">
+        <h2 class="panel-title" id="disputeTitle">
+          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> 爭議
+          {% if dispute.ruling %}
+            <span class="status-badge muted ms-auto"><i class="bi bi-hammer" aria-hidden="true"></i> {{ dispute.get_ruling_display }}</span>
+          {% else %}
+            <span class="status-badge danger ms-auto"><i class="bi bi-hourglass-split" aria-hidden="true"></i> 尚未裁決</span>
+          {% endif %}
+        </h2>
+        <blockquote class="quote">{{ dispute.reason|linebreaksbr }}</blockquote>
+        {% if dispute.evidence.all %}
+          <ul class="evidence" aria-label="證據照片">
             {% for evidence in dispute.evidence.all %}
-              <a href="{{ evidence.image.url }}" target="_blank" rel="noopener">
-                <img src="{{ evidence.image.url }}" alt="證據照片 {{ forloop.counter }}" class="rounded border"
-                     style="width: 72px; height: 72px; object-fit: cover;">
-              </a>
+              <li>
+                <a href="{{ evidence.image.url }}" target="_blank" rel="noopener">
+                  <img src="{{ evidence.image.url }}" alt="證據照片 {{ forloop.counter }}（在新分頁開啟）">
+                </a>
+              </li>
             {% endfor %}
-          </div>
-        </div>
-      </div>
+          </ul>
+        {% endif %}
+      </section>
     {% endif %}
 
     {# 評價（FR-026） #}
     {% if review_deadline or reviews %}
-      <div class="card mb-3">
-        <div class="card-body p-4">
-          <h2 class="h6 fw-bold mb-2"><i class="bi bi-star"></i> 評價</h2>
-          {% for review in reviews %}
-            <div class="{% if not forloop.last %}border-bottom pb-2 mb-2{% endif %}">
-              <div class="d-flex flex-wrap justify-content-between gap-2">
-                <span class="fw-semibold">{{ review.reviewer|user_name }}</span>
-                <span style="color: var(--accent);" aria-label="{{ review.stars }} 星">{{ review.stars|star_text }}</span>
-              </div>
-              {% if review.content %}<p class="mb-1">{{ review.content|linebreaksbr }}</p>{% endif %}
-              <span class="small text-body-secondary">{{ review.created_at|date:"Y/m/d H:i" }}</span>
+      <section class="panel" aria-labelledby="reviewsTitle">
+        <h2 class="panel-title" id="reviewsTitle"><i class="bi bi-star" aria-hidden="true"></i> 評價</h2>
+        {% for review in reviews %}
+          <article class="review">
+            <div class="review-head">
+              {% include "includes/avatar.html" with person=review.reviewer size="sm" %}
+              <span class="review-who">{{ review.reviewer|user_name }}</span>
+              <span class="stars" aria-hidden="true">{% for icon in review.stars|star_icons %}<i class="bi bi-{{ icon }}"></i>{% endfor %}</span>
+              <span class="visually-hidden">{{ review.stars }} 星</span>
+              <span class="small text-body-secondary num ms-auto">{{ review.created_at|date:"Y/m/d H:i" }}</span>
             </div>
-          {% empty %}
-            <p class="text-body-secondary mb-0">還沒有評價。</p>
-          {% endfor %}
-          {% if "review" in actions %}
-            <p class="small text-body-secondary mt-3 mb-0">
-              <i class="bi bi-clock"></i> {{ review_deadline|date:"Y/m/d H:i" }} 前可以評價對方。
-            </p>
-          {% endif %}
-        </div>
-      </div>
+            {% if review.content %}<p class="review-body">{{ review.content|linebreaksbr }}</p>{% endif %}
+          </article>
+        {% empty %}
+          <p class="text-body-secondary mb-0">還沒有評價。</p>
+        {% endfor %}
+      </section>
     {% endif %}
+
+    {# 交易紀錄：每個事件的時間與原因 #}
+    <section class="panel" aria-labelledby="historyTitle">
+      <h2 class="panel-title" id="historyTitle"><i class="bi bi-clock-history" aria-hidden="true"></i> 交易紀錄</h2>
+      <ol class="timeline">
+        <li><span class="timeline-what">下單</span><span class="timeline-when">{{ order.created_at|date:"Y/m/d H:i" }}</span></li>
+        {% if shipment %}
+          <li><span class="timeline-what">賣家出貨</span><span class="timeline-when">{{ shipment.shipped_at|date:"Y/m/d H:i" }}</span></li>
+          {% if shipment.picked_up_at %}
+            <li><span class="timeline-what">買家取貨</span><span class="timeline-when">{{ shipment.picked_up_at|date:"Y/m/d H:i" }}</span></li>
+          {% endif %}
+        {% endif %}
+        {% if dispute %}
+          <li class="is-alert"><span class="timeline-what">買家提出爭議</span><span class="timeline-when">{{ dispute.created_at|date:"Y/m/d H:i" }}</span></li>
+          {% if dispute.ruled_at %}
+            <li><span class="timeline-what">管理員裁決：{{ dispute.get_ruling_display }}</span><span class="timeline-when">{{ dispute.ruled_at|date:"Y/m/d H:i" }}</span></li>
+          {% endif %}
+        {% endif %}
+        {% if order.completed_at %}
+          <li><span class="timeline-what">訂單完成</span><span class="timeline-when">{{ order.completed_at|date:"Y/m/d H:i" }}</span></li>
+        {% endif %}
+        {% if order.cancelled_at %}
+          <li class="is-bad"><span class="timeline-what">訂單取消{% if order.cancel_reason %}：{{ order.get_cancel_reason_display }}{% endif %}</span><span class="timeline-when">{{ order.cancelled_at|date:"Y/m/d H:i" }}</span></li>
+        {% endif %}
+      </ol>
+    </section>
   </div>
 </div>
 {% endblock %}

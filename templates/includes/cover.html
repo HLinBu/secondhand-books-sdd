@@ -1,0 +1,18 @@
+{% comment %}
+書封（2:3）。有圖片時顯示圖片，沒有時顯示印上書名的素面封面。
+用法：{% include "includes/cover.html" with src=photo.image.url book=listing.book size="sm" alt="…" %}
+- src：圖片網址；空的時候顯示佔位封面
+- size：xs / sm / md / lg，或留空（填滿外層寬度）
+- alt：圖片的替代文字；裝飾用（旁邊已有書名）時傳 alt=""
+{% endcomment %}
+{% load catalog_tags %}
+<span class="cover{% if size %} cover-{{ size }}{% endif %}">
+  {% if src %}
+    <img src="{{ src }}" alt="{{ alt|default_if_none:'' }}" loading="lazy" decoding="async">
+  {% else %}
+    <span class="cover-ph tone-{{ book.title|cover_tone }}"{% if alt %} role="img" aria-label="{{ alt }}"{% else %} aria-hidden="true"{% endif %}>
+      <span class="cover-ph-title">{{ book.title }}</span>
+      <span class="cover-ph-author">{{ book.author }}</span>
+    </span>
+  {% endif %}
+</span>

@@ -1,0 +1,20 @@
+{% comment %}
+表單整體的錯誤（例如「Email 或密碼不正確」）與隱藏欄位。
+用法：{% include "includes/form_errors.html" with form=form %}；同一頁有兩個表單時再傳 form2（只顯示一則提示）。
+{% endcomment %}
+{% if form.non_field_errors or form2.non_field_errors %}
+  <div class="notice notice-danger form-errors" role="alert">
+    <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
+    <div>
+      {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+      {% for error in form2.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+    </div>
+  </div>
+{% elif form.errors or form2.errors %}
+  <div class="notice notice-danger form-errors" role="alert">
+    <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
+    <div>有些欄位需要修正，請看下方標示紅字的地方。</div>
+  </div>
+{% endif %}
+{% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+{% for hidden in form2.hidden_fields %}{{ hidden }}{% endfor %}
