@@ -46,3 +46,21 @@
 - 工具：`Write docs/reviews/07-hw5-design-review-2.md`、本紀錄
 
 7 項建議已實作，**還沒 commit**。和建議不同的做法與 agent 自己做的決定，列在 `docs/reviews/07-hw5-design-review-2.md`。
+
+- 工具：更新 hw5 資料夾的 design-review log、實作說明與附錄（不在這個 repo 內）
+
+### 使用者
+
+好，commit 並開 PR
+
+### Agent
+
+- 工具：`manage.py test`（88 個通過）
+- 工具：`git add`（只加入這次修改的 29 個檔案）、`git commit`（`a88605b`，2026-12-09 11:26）
+- 工具：`git push -u origin feat/hw5-design-review-2`
+- 工具：`gh pr create`（PR #11，2026-12-09 11:26）
+- 工具：`Edit` 本紀錄與 `docs/reviews/07-hw5-design-review-2.md`（補上 commit 與 PR 連結），另一個 commit 提交到同一個 PR
+
+暫時的設計預覽頁 `/_design/` 沒有進這個 commit。這個 repo 沒有設定 CI，PR 上沒有自動檢查。
+沒有合併：使用者同意的是 commit 與開 PR，合併另外等使用者確認。
+

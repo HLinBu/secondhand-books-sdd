@@ -7,7 +7,7 @@
 | 審查者 | （待填） |
 | 審查日期 | （待填） |
 | 結果（核准 / 修改後核准 / 否決） | （待填） |
-| PR 連結 | （待填） |
+| PR 連結 | https://github.com/HLinBu/secondhand-books-sdd/pull/11 |
 
 ## 背景
 
@@ -59,7 +59,7 @@ catalog 與 orders 的 model 和 service 層。頁面、表單、網址、後台
 - 限制：`AdminLog`「只能新增」的保證只在預設 manager 上。Django 刪除使用者時經由 `_base_manager` 把 `actor` 設為空，這是 `SET_NULL` 能運作的原因，也表示 `_base_manager` 與 raw SQL 可以繞過。
 - 限制：`Listing.status` 仍是一般欄位，Django 沒辦法阻止其他程式碼直接寫入。`test_other_apps_do_not_touch_listing_status` 以搜尋原始碼的方式檢查 accounts、orders、backoffice。
 - 本機開發用的 `db.sqlite3` 還沒套用新的 migration（`backoffice.0002`、`catalog.0001`、`orders.0001`）。在複製的資料庫上試過正向與反向 migration，都成功。
-- 這次修改在分支 `feat/hw5-design-review-2`，送審時還沒 commit。
+- 流程：這次修改在分支 `feat/hw5-design-review-2`。使用者在對話中同意後才 commit（`a88605b`）、push、開 PR #11；當時本紀錄的審查者、日期、結果、花費時間還沒填。
 
 ## 花費時間
 
