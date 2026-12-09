@@ -229,7 +229,7 @@ description: "Task list for 二手書交易平台 MVP implementation"
 
 - [X] T078 [US7] 在 `apps/backoffice/admin_base.py` 建立 `LoggedModelAdmin`：覆寫 `log_addition`、`log_change`、`log_deletion`，在 Django 內建紀錄之外同時呼叫 `record_admin_action`（research R-06）（Django 5.2 起覆寫 `log_deletions`；`log_deletion` 已不建議使用）
 - [X] T079 [US7] 在 `apps/accounts/admin.py` 註冊 `User`（繼承 `LoggedModelAdmin`）：清單顯示 Email、暱稱、角色、驗證狀態、停權狀態、刪除帳號申請時間；動作「停權」與「執行刪除帳號申請」（後者在有進行中訂單時拒絕並顯示原因），皆寫入 `AdminLog`；兩個動作只呼叫 `backoffice.operations.suspend_user`、`delete_account`，前置條件與 `AdminLog` 由 operations 負責（HW5 design review #8）（所有 ModelAdmin 都在 `apps/backoffice/admin.py`：accounts、catalog、orders 不依賴 backoffice）
-- [ ] T080 [US7] 依 Q-02「保留紀錄，使用者欄位設為空並顯示『已刪除的使用者』」，將 `Order.buyer`、`Order.seller`、`Review.reviewer`、`Review.reviewee`、`Message.sender`、`Message.recipient`、`Dispute.ruled_by`、`AdminLog.actor`、`Listing.seller` 設為 `null=True, on_delete=SET_NULL`，範本中為空時顯示「已刪除的使用者」；執行刪除前，將該使用者「上架中」的刊登改為「已下架」；`Favorite.user`、`Notification.recipient` 隨帳號刪除（`CASCADE`）；產生 migration。已完成：`Order.buyer`、`Order.seller`、`Review.reviewer`、`Review.reviewee`、`Dispute.ruled_by`、`AdminLog.actor`、`Listing.seller` 的 `SET_NULL`，以及刪除帳號的唯一入口 `backoffice.operations.delete_account`（先下架「上架中」的刊登）。範本與後台在欄位為空時顯示「已刪除的使用者」。待完成：`Message`、`Favorite`、`Notification` 建立時（T086、T091）套用同樣規則（HW5 design review #2）
+- [X] T080 [US7] 依 Q-02「保留紀錄，使用者欄位設為空並顯示『已刪除的使用者』」，將 `Order.buyer`、`Order.seller`、`Review.reviewer`、`Review.reviewee`、`Message.sender`、`Message.recipient`、`Dispute.ruled_by`、`AdminLog.actor`、`Listing.seller` 設為 `null=True, on_delete=SET_NULL`，範本中為空時顯示「已刪除的使用者」；執行刪除前，將該使用者「上架中」的刊登改為「已下架」；`Favorite.user`、`Notification.recipient` 隨帳號刪除（`CASCADE`）；產生 migration。已完成：`Order.buyer`、`Order.seller`、`Review.reviewer`、`Review.reviewee`、`Dispute.ruled_by`、`AdminLog.actor`、`Listing.seller` 的 `SET_NULL`，以及刪除帳號的唯一入口 `backoffice.operations.delete_account`（先下架「上架中」的刊登）。範本與後台在欄位為空時顯示「已刪除的使用者」（HW5 design review #2）。Implement-3 建立 `Message`、`Favorite`、`Notification` 時（T086、T091）套用同樣規則，並在後台註冊為唯讀、在爭議頁列出該刊登的站內訊息
 - [X] T081 [P] [US7] 在 `apps/catalog/admin.py` 註冊 `Book`、`Listing`（繼承 `LoggedModelAdmin`），`Listing` 加上動作「下架」（只允許「上架中」），動作只呼叫 `backoffice.operations.withdraw_listing`（HW5 design review #8）（實作位置：`apps/backoffice/admin.py`）
 - [X] T082 [P] [US7] 在 `apps/orders/admin.py` 註冊 `Order`、`Shipment`、`Review`（繼承 `LoggedModelAdmin`；訂單狀態欄位唯讀，狀態只能透過 `apply_event` 變更）；清單不顯示收件欄位（HW5 design review #6）（實作位置：`apps/backoffice/admin.py`；收件欄位在後台完全不顯示）
 - [X] T083 [US7] 在 `apps/orders/admin.py` 註冊 `Dispute`（繼承 `LoggedModelAdmin`）：詳情頁顯示刊登照片、爭議證據、該刊登的站內訊息（US8 尚未完成時顯示「無訊息」）；動作「裁決賣家有理」「裁決買家有理」，只呼叫 `backoffice.operations.rule_dispute`（轉換訂單、記錄裁決者與時間、寫入 `AdminLog`；HW5 design review #8）（實作位置：`apps/backoffice/admin.py`）
@@ -247,13 +247,13 @@ description: "Task list for 二手書交易平台 MVP implementation"
 
 ### Tests for User Story 8
 
-- [ ] T085 [P] [US8] 在 `apps/messaging/tests/test_messages.py` 測試 OP-28：買家傳訊息給刊登的賣家；賣家回覆給提問者；訊息記錄刊登、寄件者、收件者、內容、時間；未登入被拒絕；只有寄件者與收件者看得到
+- [X] T085 [P] [US8] 在 `apps/messaging/tests/test_messages.py` 測試 OP-28：買家傳訊息給刊登的賣家；賣家回覆給提問者；訊息記錄刊登、寄件者、收件者、內容、時間；未登入被拒絕；只有寄件者與收件者看得到
 
 ### Implementation for User Story 8
 
-- [ ] T086 [US8] 在 `apps/messaging/models.py` 建立 `Message`：`listing`（FK）、`sender`、`recipient`（FK User）、`content`、`created_at`；產生 migration
-- [ ] T087 [US8] 在 `apps/messaging/views.py`、`apps/messaging/urls.py` 實作 `listings/<id>/messages/`：依登入者列出相關訊息並可送出新訊息（買家送給賣家；賣家選擇回覆對象）
-- [ ] T088 [P] [US8] 建立範本 `templates/messaging/thread.html`，並在 `listing_detail.html` 加上訊息連結
+- [X] T086 [US8] 在 `apps/messaging/models.py` 建立 `Message`：`listing`（FK）、`sender`、`recipient`（FK User）、`content`、`created_at`；產生 migration
+- [X] T087 [US8] 在 `apps/messaging/views.py`、`apps/messaging/urls.py` 實作 `listings/<id>/messages/`：依登入者列出相關訊息並可送出新訊息（買家送給賣家；賣家選擇回覆對象）
+- [X] T088 [P] [US8] 建立範本 `templates/messaging/thread.html`，並在 `listing_detail.html` 加上訊息連結
 
 **Checkpoint**: T085 通過；T083 的爭議頁面顯示站內訊息
 
@@ -267,15 +267,15 @@ description: "Task list for 二手書交易平台 MVP implementation"
 
 ### Tests for User Story 9
 
-- [ ] T089 [P] [US9] 在 `apps/favorites/tests/test_favorites.py` 測試 OP-29：收藏書目成功；重複收藏被拒絕；可切換是否通知
-- [ ] T090 [P] [US9] 在 `apps/favorites/tests/test_notifications.py` 測試 OP-30、OP-31：新刊登上架時，為每位開啟通知的收藏者建立一則通知；關閉通知者不建立；查看通知頁後標為已讀
+- [X] T089 [P] [US9] 在 `apps/favorites/tests/test_favorites.py` 測試 OP-29：收藏書目成功；重複收藏被拒絕；可切換是否通知
+- [X] T090 [P] [US9] 在 `apps/favorites/tests/test_notifications.py` 測試 OP-30、OP-31：新刊登上架時，為每位開啟通知的收藏者建立一則通知；關閉通知者不建立；查看通知頁後標為已讀
 
 ### Implementation for User Story 9
 
-- [ ] T091 [US9] 在 `apps/favorites/models.py` 建立 `Favorite`：`user`、`book`（FK）、`notify`（是否通知）；`UniqueConstraint(user, book)`（「同一使用者對同一書目只能收藏一次」）；以及 `Notification`：`recipient`（FK User）、`listing`（FK）、`content`、`created_at`、`is_read`；產生 migration
-- [ ] T092 [US9] 在 `apps/favorites/receivers.py` 訂閱 `listing_published`，為收藏該書目且 `notify=True` 的使用者建立 `Notification`；在 `apps/favorites/apps.py` 的 `ready()` 載入
-- [ ] T093 [US9] 在 `apps/favorites/views.py`、`apps/favorites/urls.py` 實作 `favorites/`（列表、切換通知、取消收藏）、收藏書目（從刊登詳情或書籍頁送出）、`notifications/`（列出並標為已讀）
-- [ ] T094 [P] [US9] 在 `apps/favorites/context_processors.py` 提供未讀通知數，顯示在 `templates/base.html` 導覽列；建立範本 `templates/favorites/favorite_list.html`、`notification_list.html`
+- [X] T091 [US9] 在 `apps/favorites/models.py` 建立 `Favorite`：`user`、`book`（FK）、`notify`（是否通知）；`UniqueConstraint(user, book)`（「同一使用者對同一書目只能收藏一次」）；以及 `Notification`：`recipient`（FK User）、`listing`（FK）、`content`、`created_at`、`is_read`；產生 migration
+- [X] T092 [US9] 在 `apps/favorites/receivers.py` 訂閱 `listing_published`，為收藏該書目且 `notify=True` 的使用者建立 `Notification`；在 `apps/favorites/apps.py` 的 `ready()` 載入
+- [X] T093 [US9] 在 `apps/favorites/views.py`、`apps/favorites/urls.py` 實作 `favorites/`（列表、切換通知、取消收藏）、收藏書目（從刊登詳情或書籍頁送出）、`notifications/`（列出並標為已讀）
+- [X] T094 [P] [US9] 在 `apps/favorites/context_processors.py` 提供未讀通知數，顯示在 `templates/base.html` 導覽列；建立範本 `templates/favorites/favorite_list.html`、`notification_list.html`
 
 **Checkpoint**: T089、T090 通過；quickstart 情境 6 可完成
 
@@ -285,12 +285,12 @@ description: "Task list for 二手書交易平台 MVP implementation"
 
 **Purpose**: 文件、展示資料與整體驗收
 
-- [ ] T095 [P] 撰寫 `README.md`：專案說明、依 quickstart 的啟動步驟、執行測試、期限處理指令、Email 驗證信的位置
-- [ ] T096 [P] 在 `apps/backoffice/management/commands/seed_demo_data.py` 建立展示用假資料：測試買家A、測試賣家B、測試買家C（Email 皆為 `@example.com`、已驗證），數本虛構 ISBN 的書目與刊登
-- [ ] T097 逐頁以手機寬度（375px）檢查所有範本可完成操作，修正 `static/css/site.css`（NFR-009）
-- [ ] T098 確認 `DEBUG`、`SECRET_KEY` 只從 `.env` 讀取，repo 中沒有 `.env`、`db.sqlite3`、`media/`、`sent_emails/`（constitution 資料安全）
-- [ ] T099 執行 `uv run python manage.py test`，全部通過
-- [ ] T100 依 [quickstart.md](quickstart.md) 走完 6 個驗收情境，記錄結果
+- [X] T095 [P] 撰寫 `README.md`：專案說明、依 quickstart 的啟動步驟、執行測試、期限處理指令、Email 驗證信的位置
+- [X] T096 [P] 在 `apps/backoffice/management/commands/seed_demo_data.py` 建立展示用假資料：測試買家A、測試賣家B、測試買家C（Email 皆為 `@example.com`、已驗證），數本虛構 ISBN 的書目與刊登
+- [X] T097 逐頁以手機寬度（375px）檢查所有範本可完成操作，修正 `static/css/site.css`（NFR-009）
+- [X] T098 確認 `DEBUG`、`SECRET_KEY` 只從 `.env` 讀取，repo 中沒有 `.env`、`db.sqlite3`、`media/`、`sent_emails/`（constitution 資料安全）
+- [X] T099 執行 `uv run python manage.py test`，全部通過
+- [X] T100 依 [quickstart.md](quickstart.md) 走完 6 個驗收情境，記錄結果
 
 ---
 

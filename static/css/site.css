@@ -3711,3 +3711,31 @@ a.tag:hover {
   font-size: 1.25rem;
   font-weight: 800;
 }
+
+
+/* ----------------------------------------------------------------------------
+   站內訊息、收藏與通知（Implement-3）
+   ------------------------------------------------------------------------- */
+
+/* 通知內容是一句完整的話，不截斷，手機上換行顯示 */
+.row-title-wrap {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+/* 手機選單收合時，漢堡按鈕上的未讀通知提示 */
+.site-navbar .navbar-toggler {
+  position: relative;
+}
+
+.toggler-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bs-danger);
+  border: 2px solid var(--bs-body-bg);
+}

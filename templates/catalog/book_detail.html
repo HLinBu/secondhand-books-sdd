@@ -39,6 +39,7 @@
         <a class="btn btn-outline-primary" href="{% url 'catalog:listing_create' %}?isbn={{ book.isbn|urlencode }}">
           <i class="bi bi-plus-lg" aria-hidden="true"></i> 我也要賣這本
         </a>
+        {% include "favorites/_favorite_button.html" with book=book %}
       </div>
     </div>
   </div>

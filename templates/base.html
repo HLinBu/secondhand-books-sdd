@@ -24,6 +24,10 @@
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav"
               aria-controls="siteNav" aria-expanded="false" aria-label="展開選單">
         <i class="bi bi-list" aria-hidden="true"></i>
+        {% if unread_notification_count %}
+          <span class="toggler-dot" aria-hidden="true"></span>
+          <span class="visually-hidden">（有未讀通知）</span>
+        {% endif %}
       </button>
 
       <div class="collapse navbar-collapse" id="siteNav">
@@ -49,6 +53,8 @@
                 <i class="bi bi-bag" aria-hidden="true"></i> 我的訂單
               </a>
             </li>
+            {# 收藏與站內通知（US9）的導覽項目 #}
+            {% include "favorites/_nav_items.html" %}
             <li class="nav-item dropdown">
               <a class="nav-link nav-user-toggle dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
                  aria-expanded="false" aria-label="帳號選單：{{ user.nickname }}">

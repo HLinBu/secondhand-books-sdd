@@ -3,16 +3,20 @@ from django.test import TestCase
 from django.urls import reverse
 
 from apps.accounts.tests.factories import make_admin, make_user
+from apps.backoffice import operations
 from apps.backoffice.models import AdminLog
 from apps.backoffice.services import record_admin_action
 from apps.catalog.models import Book, Listing
 from apps.catalog.tests.factories import make_listing
+from apps.favorites.models import Favorite, Notification
+from apps.messaging.models import Message
+from apps.messaging.tests.factories import make_message
 from apps.orders.models import Dispute, Order, Review, Shipment
 from apps.orders.tests.factories import NOW, RECIPIENT, make_dispute, make_order, make_review
 
 User = get_user_model()
 
-REGISTERED_MODELS = [User, Book, Listing, Order, Shipment, Review, Dispute, AdminLog]
+REGISTERED_MODELS = [User, Book, Listing, Order, Shipment, Review, Dispute, Message, Favorite, Notification, AdminLog]
 DELETED_USER = "已刪除的使用者"
 
 
@@ -31,7 +35,11 @@ def make_one_of_each(admin):
         shipped_at=NOW,
     )
     listing = make_listing()
+    fan = make_user()
     return {
+        Message: make_message(listing, fan, listing.seller, "測試訊息"),
+        Favorite: Favorite.objects.create(user=fan, book=listing.book),
+        Notification: Notification.objects.create(recipient=fan, listing=listing, content="測試通知"),
         User: make_user(),
         Book: listing.book,
         Listing: listing,
@@ -178,6 +186,13 @@ class DeletedUserDisplayTests(TestCase):
         Review.objects.filter(pk=review.pk).update(reviewee=None)
         self.assert_shows_deleted_user(review)
 
+    def test_message_without_sender(self):
+        listing = make_listing()
+        self.assert_shows_deleted_user(make_message(listing, None, listing.seller))
+
+    def test_message_without_recipient(self):
+        self.assert_shows_deleted_user(make_message(make_listing(seller=None), make_user(), None))
+
     def test_ruled_dispute_whose_admin_was_deleted(self):
         dispute = make_dispute(ruling=Dispute.Ruling.SELLER, ruled_by=None, ruled_at=NOW)
         self.assert_shows_deleted_user(dispute)
@@ -199,6 +214,45 @@ class DeletedUserDisplayTests(TestCase):
                 response = self.client.get(page)
                 self.assertContains(response, DELETED_USER)
                 self.assertContains(response, "former-admin@example.com")
+
+
+class MessagesFavoritesNotificationsAreViewOnlyTests(TestCase):
+    """T080：站內訊息、收藏、站內通知只由使用者與系統建立，後台只能看。"""
+
+    def setUp(self):
+        self.client.force_login(make_admin())
+        objects = make_one_of_each(make_admin())
+        self.objects = {model: objects[model] for model in [Message, Favorite, Notification]}
+
+    def test_cannot_add_change_or_delete(self):
+        for model, obj in self.objects.items():
+            with self.subTest(model=model.__name__):
+                self.assertEqual(self.client.get(admin_url(model, "add")).status_code, 403)
+                self.assertEqual(self.client.post(admin_url(model, "change", obj.pk), {}).status_code, 403)
+                self.assertEqual(self.client.post(admin_url(model, "delete", obj.pk), {"post": "yes"}).status_code, 403)
+                self.assertTrue(model.objects.filter(pk=obj.pk).exists())
+
+
+class AccountDeletionKeepsMessagesTests(TestCase):
+    """Q-02、T080：刪除帳號後，訊息保留並顯示「已刪除的使用者」；收藏與站內通知一併刪除。"""
+
+    def test_delete_account(self):
+        listing = make_listing()
+        leaving = make_user(deletion_requested_at=NOW)
+        asked = make_message(listing, leaving, listing.seller, "請問還有嗎？")
+        answered = make_message(listing, listing.seller, leaving, "還有")
+        Favorite.objects.create(user=leaving, book=listing.book)
+        Notification.objects.create(recipient=leaving, listing=listing, content="有新的刊登")
+
+        operations.delete_account(leaving, make_admin())
+
+        asked.refresh_from_db()
+        answered.refresh_from_db()
+        self.assertIsNone(asked.sender)
+        self.assertIsNone(answered.recipient)
+        self.assertEqual(asked.content, "請問還有嗎？")
+        self.assertFalse(Favorite.objects.exists())
+        self.assertFalse(Notification.objects.exists())
 
 
 class AdminLogIsReadOnlyTests(TestCase):

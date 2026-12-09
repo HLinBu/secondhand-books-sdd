@@ -1,8 +1,8 @@
 """管理後台的所有畫面（US7：OP-22 至 OP-27、FR-028 至 FR-030）。
 
-使用者、書目、刊登、訂單、爭議的後台畫面都註冊在這裡，不放在各 app 自己的 admin.py：
+使用者、書目、刊登、訂單、爭議、站內訊息、收藏與通知的後台畫面都註冊在這裡，不放在各 app 自己的 admin.py：
 這些畫面要用 LoggedModelAdmin 和 backoffice.operations，而依賴方向是
-backoffice → accounts、catalog、orders，反過來不行（HW5 design review #4；
+backoffice → accounts、catalog、orders、messaging、favorites，反過來不行（HW5 design review #4；
 accounts 的方向由 accounts/tests/test_dependencies.py 檢查）。
 
 各畫面的原則：
@@ -21,6 +21,9 @@ from unfold.decorators import display
 
 from apps.accounts.models import User
 from apps.catalog.models import Book, Listing
+from apps.favorites.models import Favorite, Notification
+from apps.messaging.models import Message
+from apps.messaging.services import messages_for_listing
 from apps.orders.models import Dispute, Order, Review, Shipment
 
 from . import operations
@@ -256,8 +259,25 @@ class DisputeAdmin(ViewOnlyAdmin):
 
     @admin.display(description="該刊登的站內訊息")
     def listing_messages(self, obj):
-        # 站內訊息屬於 US8，Message 還沒有建立（T086）；完成後在這裡列出該刊登的訊息（T085）
-        return "無訊息"
+        # 這筆刊登的所有訊息，不只是這張訂單的買賣雙方：裁決時可能需要看賣家對其他人的說法
+        rows = [
+            (
+                timezone.localtime(message.created_at).strftime("%Y/%m/%d %H:%M"),
+                str(message.sender or DELETED_USER_LABEL),
+                str(message.recipient or DELETED_USER_LABEL),
+                message.content,
+            )
+            for message in messages_for_listing(obj.order.listing)
+        ]
+        if not rows:
+            return "無訊息"
+        items = format_html_join(
+            "",
+            '<li style="margin-bottom: 8px;"><div style="opacity: .7;">{} {} → {}</div>'
+            '<div style="white-space: pre-wrap;">{}</div></li>',
+            rows,
+        )
+        return format_html('<ol style="list-style: none; padding: 0; margin: 0;">{}</ol>', items)
 
     @admin.action(description="裁決賣家有理", permissions=["operate"])
     def rule_for_seller(self, request, queryset):
@@ -272,6 +292,53 @@ class DisputeAdmin(ViewOnlyAdmin):
             operations.rule_dispute(dispute, actor, ruling, timezone.now())
 
         self.run_operation(request, queryset, rule, f"已裁決{Dispute.Ruling(ruling).label}。")
+
+
+# --- 站內訊息、收藏、站內通知（T080） ------------------------------------------
+
+
+@admin.register(Message)
+class MessageAdmin(ViewOnlyAdmin):
+    """站內訊息。只由 messaging.services.send_message 建立（OP-28），後台只能檢視，
+    用在裁決爭議與處理檢舉；寄件者或收件者的帳號刪除後顯示「已刪除的使用者」（Q-02）。
+    """
+
+    list_display = ["listing", "sender_display", "recipient_display", "short_content", "created_at"]
+    search_fields = ["listing__book__title", "sender__email", "recipient__email"]
+    list_select_related = ["listing__book", "sender", "recipient"]
+    fields = ["listing", "sender_display", "recipient_display", "content", "created_at"]
+    readonly_fields = fields
+
+    sender_display = user_display("sender", "寄件者")
+    recipient_display = user_display("recipient", "收件者")
+
+    @admin.display(description="內容")
+    def short_content(self, obj):
+        return obj.content if len(obj.content) <= 30 else f"{obj.content[:30]}…"
+
+
+@admin.register(Favorite)
+class FavoriteAdmin(ViewOnlyAdmin):
+    """收藏書目。由使用者自己建立與取消（OP-29），隨帳號刪除（Q-02），後台只能檢視。"""
+
+    list_display = ["user", "book", "notify", "created_at"]
+    list_filter = ["notify"]
+    search_fields = ["user__email", "book__title", "book__isbn"]
+    list_select_related = ["user", "book"]
+    fields = list_display
+    readonly_fields = fields
+
+
+@admin.register(Notification)
+class NotificationAdmin(ViewOnlyAdmin):
+    """站內通知。新刊登上架時由系統建立（OP-30），隨帳號刪除（Q-02），後台只能檢視。"""
+
+    list_display = ["recipient", "content", "is_read", "created_at"]
+    list_filter = ["is_read"]
+    search_fields = ["recipient__email", "content"]
+    list_select_related = ["recipient"]
+    fields = ["recipient", "listing", "content", "is_read", "created_at"]
+    readonly_fields = fields
 
 
 # --- 後台操作紀錄（T084） -----------------------------------------------------
