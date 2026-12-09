@@ -53,6 +53,15 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.role == self.Role.ADMIN
 
     @property
+    def can_trade(self):
+        """可否上架或下單（FR-002、AI-01）。
+
+        這條規則只寫在這裡：頁面的 verified_required 和 service 的檢查都讀這個屬性，
+        之後條件有變只要改一處（HW5 design review #10）。
+        """
+        return self.is_active and self.email_verified
+
+    @property
     def is_staff(self):
         """可否進入後台。Django admin 只讀取這個屬性，所以不需要是資料庫欄位。"""
         return self.is_admin_role
