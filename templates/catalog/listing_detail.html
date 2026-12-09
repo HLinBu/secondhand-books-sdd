@@ -2,7 +2,7 @@
 {% load ui catalog_tags order_tags %}
 {% block title %}{{ listing.book.title }}｜二手書交易平台{% endblock %}
 {% block content %}
-{# 刊登詳情（pages.md）：照片、書況、價格、賣家；傳訊息與收藏由 US8、US9 加入 #}
+{# 刊登詳情（pages.md）：照片、書況、價格、賣家、傳訊息（US8）、收藏書目（US9） #}
 <nav aria-label="目前位置">
   <ol class="crumbs">
     <li><a href="/">首頁</a></li>
@@ -107,6 +107,10 @@
           <div class="notice notice-warning"><i class="bi bi-info-circle" aria-hidden="true"></i><div>這筆刊登目前是「{{ listing.get_status_display }}」，無法下單。</div></div>
         {% endif %}
       </div>
+
+      {# 傳訊息（US8）與收藏書目（US9）的區塊由各自的模組提供 #}
+      {% include "messaging/_listing_link.html" %}
+      {% include "favorites/_favorite_button.html" with book=listing.book %}
 
       <ul class="buy-note">
         <li><i class="bi bi-shield-check" aria-hidden="true"></i><span>平台只記錄交易進度，不經手款項。</span></li>

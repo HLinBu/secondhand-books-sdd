@@ -1,0 +1,18 @@
+{% comment %}
+一組訊息，依時間排序。帳號已刪除的寄件者顯示「已刪除的使用者」（Q-02）。
+用法：{% include "messaging/_message_list.html" with thread=conversation.messages empty="還沒有訊息。" %}
+{% endcomment %}
+{% load ui %}
+{% for message in thread %}
+  <article class="review">
+    <div class="review-head">
+      {% include "includes/avatar.html" with person=message.sender size="sm" %}
+      <span class="review-who">{{ message.sender|user_name }}</span>
+      {% if message.sender_id == user.pk %}<span class="tag tag-brand">我</span>{% endif %}
+      <span class="small text-body-secondary num ms-auto">{{ message.created_at|date:"Y/m/d H:i" }}</span>
+    </div>
+    <p class="review-body">{{ message.content|linebreaksbr }}</p>
+  </article>
+{% empty %}
+  <p class="text-body-secondary mb-0">{{ empty }}</p>
+{% endfor %}

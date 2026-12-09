@@ -1,0 +1,22 @@
+{# 刊登詳情的「傳訊息給賣家」區塊（US8，T088）。context：listing、is_seller、user、login_url #}
+{# 賣家帳號已刪除時沒有收件者，不顯示（Q-02） #}
+{% load messaging_tags %}
+{% if listing.seller %}
+  {% url 'messaging:listing_messages' listing.pk as messages_url %}
+  <div class="buy-actions">
+    {% if is_seller %}
+      {% asker_count listing as askers %}
+      <a class="btn btn-outline-primary" href="{{ messages_url }}">
+        <i class="bi bi-chat-left-text" aria-hidden="true"></i> 查看買家的提問{% if askers %}（{{ askers }} 位）{% endif %}
+      </a>
+    {% elif user.is_authenticated %}
+      <a class="btn btn-outline-primary" href="{{ messages_url }}">
+        <i class="bi bi-chat-left-text" aria-hidden="true"></i> 傳訊息給賣家
+      </a>
+    {% else %}
+      <a class="btn btn-outline-primary" href="{{ login_url }}?next={{ messages_url|urlencode }}">
+        <i class="bi bi-chat-left-text" aria-hidden="true"></i> 登入後傳訊息給賣家
+      </a>
+    {% endif %}
+  </div>
+{% endif %}

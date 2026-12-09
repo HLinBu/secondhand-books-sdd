@@ -10,6 +10,8 @@ urlpatterns = [
     path("accounts/", include("apps.accounts.urls")),
     path("", include("apps.catalog.urls")),
     path("", include("apps.orders.urls")),
+    path("", include("apps.messaging.urls")),
+    path("", include("apps.favorites.urls")),
 ]
 
 if settings.DEBUG:

@@ -7,6 +7,7 @@ from apps.accounts.tests.factories import make_admin, make_user
 from apps.backoffice.models import AdminLog
 from apps.catalog.models import Listing, ListingPhoto
 from apps.catalog.tests.test_validators import make_image
+from apps.messaging.tests.factories import make_message
 from apps.orders.models import Dispute, DisputeEvidence, Order
 from apps.orders.tests.factories import make_dispute, make_order
 
@@ -46,8 +47,28 @@ class DisputeDetailPageTests(TestCase):
         self.assertContains(response, "收到的書缺頁")
         self.assertContains(response, self.photo.image.url)
         self.assertContains(response, self.evidence.image.url)
-        # US8（站內訊息）尚未完成，這一區先顯示「無訊息」（T083）
+        # 這筆刊登還沒有站內訊息
         self.assertContains(response, "無訊息")
+
+    def test_shows_every_message_of_the_listing(self):
+        order = self.dispute.order
+        make_message(order.listing, order.buyer, order.seller, "請問有缺頁嗎？")
+        make_message(order.listing, order.seller, order.buyer, "沒有缺頁，<b>保證</b>完整")
+        other = make_order()
+        make_message(other.listing, other.buyer, other.seller, "別筆刊登的訊息")
+
+        response = self.client.get(detail_url(self.dispute))
+        self.assertContains(response, "請問有缺頁嗎？")
+        self.assertContains(response, "沒有缺頁，&lt;b&gt;保證&lt;/b&gt;完整")  # 內容經過跳脫
+        self.assertNotContains(response, "別筆刊登的訊息")
+        self.assertNotContains(response, "無訊息")
+
+    def test_messages_of_deleted_users_show_a_placeholder(self):
+        order = self.dispute.order
+        make_message(order.listing, None, order.seller, "帳號已刪除的人問的問題")
+        response = self.client.get(detail_url(self.dispute))
+        self.assertContains(response, "帳號已刪除的人問的問題")
+        self.assertContains(response, "已刪除的使用者")
 
     def test_shows_the_order_and_both_parties(self):
         response = self.client.get(detail_url(self.dispute))

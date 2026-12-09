@@ -15,13 +15,20 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
+# .env.example 裡的範例值公開在 repo 中，照抄就等於沒有密鑰
+EXAMPLE_SECRET_KEY = "replace-me-with-a-random-string"
+
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     raise ImproperlyConfigured(
         "找不到 DJANGO_SECRET_KEY。請把 .env.example 複製成 .env 並填入密鑰。"
     )
+if SECRET_KEY == EXAMPLE_SECRET_KEY:
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY 還是 .env.example 的範例值，請換成自己產生的隨機字串（產生方式見 .env.example）。"
+    )
 
-DEBUG = os.environ.get("DJANGO_DEBUG", "False").lower() == "true"
+DEBUG = os.environ.get("DJANGO_DEBUG", "False").strip().lower() in {"true", "1", "yes", "on"}
 
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 
@@ -68,6 +75,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.favorites.context_processors.unread_notifications",
             ],
         },
     },

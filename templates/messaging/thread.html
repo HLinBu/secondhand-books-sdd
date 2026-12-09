@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load ui catalog_tags %}
+{% block title %}訊息：{{ listing.book.title }}｜二手書交易平台{% endblock %}
+{% block content %}
+{# 刊登的訊息（pages.md、OP-28）：每個人只看得到自己寄出或收到的訊息 #}
+<div class="form-page">
+  <nav aria-label="目前位置">
+    <ol class="crumbs">
+      <li><a href="/">首頁</a></li>
+      {% if listing_is_public or is_seller %}
+        <li><a href="{% url 'catalog:listing_detail' listing.pk %}">{{ listing.book.title }}</a></li>
+      {% else %}
+        <li><span>{{ listing.book.title }}</span></li>
+      {% endif %}
+      <li><span aria-current="page">訊息</span></li>
+    </ol>
+  </nav>
+
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{% if is_seller %}買家的提問{% else %}傳訊息給賣家{% endif %}</h1>
+      <p class="lead-text">
+        {% if is_seller %}
+          依提問的買家分開顯示，回覆只有那位買家看得到。
+        {% else %}
+          對書況、價格或出貨有疑問，可以直接問賣家；訊息只有你和賣家看得到。
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="stack">
+    {# 這些訊息屬於哪一筆刊登（US8 情境 1） #}
+    <section class="panel" aria-label="刊登">
+      <div class="mini-book">
+        {# 已下架的刊登照片不再公開：只有賣家看得到實拍照片，其他人看書目的封面佔位 #}
+        {% with photo=listing.photos.first %}
+          {% if photo and listing_is_public or photo and is_seller %}
+            {% include "includes/cover.html" with src=photo.image.url book=listing.book alt="" size="sm" %}
+          {% else %}
+            {% include "includes/cover.html" with src="" book=listing.book alt="" size="sm" %}
+          {% endif %}
+        {% endwith %}
+        <div class="mini-book-main">
+          <p class="mini-book-title">{{ listing.book.title }}</p>
+          <p class="mini-book-meta">{{ listing.book.author }}</p>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            {% include "includes/price.html" with amount=listing.price size="" brand=True %}
+            {% listing_status_badge listing %}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {% if page_errors %}
+      <div class="notice notice-danger" role="alert">
+        <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
+        <div>{% for error in page_errors %}<div>{{ error }}</div>{% endfor %}</div>
+      </div>
+    {% endif %}
+
+    {% if is_seller %}
+      {% for conversation in conversations %}
+        <section class="panel" id="conversation-{{ conversation.counterpart.pk|default:'deleted' }}" aria-labelledby="conversationTitle{{ forloop.counter }}">
+          <h2 class="panel-title" id="conversationTitle{{ forloop.counter }}">
+            {% include "includes/avatar.html" with person=conversation.counterpart size="sm" %}
+            與 {{ conversation.counterpart|user_name }} 的對話
+          </h2>
+          {% include "messaging/_message_list.html" with thread=conversation.messages empty="" %}
+          {% if conversation.form %}
+            {% include "messaging/_message_form.html" with form=conversation.form submit="回覆" %}
+          {% else %}
+            <div class="notice mt-4"><i class="bi bi-person-x" aria-hidden="true"></i><div>對方的帳號已刪除，無法回覆。</div></div>
+          {% endif %}
+        </section>
+      {% empty %}
+        <div class="empty-state">
+          <span class="empty-state-icon" aria-hidden="true"><i class="bi bi-chat-left-text"></i></span>
+          <p class="empty-state-title">還沒有買家提問。</p>
+          <p>買家傳訊息之後，會顯示在這裡，你可以逐一回覆。</p>
+        </div>
+      {% endfor %}
+    {% else %}
+      <section class="panel" aria-labelledby="threadTitle">
+        <h2 class="panel-title" id="threadTitle">
+          {% include "includes/avatar.html" with person=listing.seller size="sm" %}
+          與賣家 {{ listing.seller|user_name }} 的訊息
+        </h2>
+        {% include "messaging/_message_list.html" with thread=thread empty="還沒有訊息。" %}
+        {% if can_send %}
+          {% include "messaging/_message_form.html" with form=form submit="送出訊息" %}
+        {% else %}
+          <div class="notice mt-4"><i class="bi bi-person-x" aria-hidden="true"></i><div>賣家的帳號已刪除，無法再傳訊息。</div></div>
+        {% endif %}
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

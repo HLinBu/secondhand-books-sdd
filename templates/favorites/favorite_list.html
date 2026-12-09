@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}我的收藏｜二手書交易平台{% endblock %}
+{% block content %}
+{# 我的收藏（pages.md /favorites/、OP-29）：列表、切換到貨通知、取消收藏 #}
+<div class="page-head">
+  <div>
+    <h1>我的收藏</h1>
+    <p class="lead-text">開啟到貨通知的書，有人上架新刊登時會出現在站內通知。</p>
+  </div>
+  <a class="btn btn-outline-secondary" href="{% url 'favorites:notification_list' %}"><i class="bi bi-bell" aria-hidden="true"></i> 站內通知</a>
+</div>
+
+{% if favorites %}
+  <ul class="row-list">
+    {% for favorite in favorites %}
+      {% with book=favorite.book %}
+        <li class="row-item is-link row-wrap-sm">
+          {% if book.cover %}
+            {% include "includes/cover.html" with src=book.cover.url book=book alt="" size="sm" %}
+          {% else %}
+            {% include "includes/cover.html" with src="" book=book alt="" size="sm" %}
+          {% endif %}
+          <div class="row-main">
+            <a class="stretched row-title" href="{% url 'catalog:book_detail' book.isbn %}">{{ book.title }}</a>
+            <p class="row-meta">
+              <span>{{ book.author }}</span>
+              <span class="num"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ favorite.created_at|date:"Y/m/d" }} 收藏</span>
+              {% if favorite.notify %}
+                <span><i class="bi bi-bell" aria-hidden="true"></i> 到貨通知開啟</span>
+              {% else %}
+                <span><i class="bi bi-bell-slash" aria-hidden="true"></i> 到貨通知關閉</span>
+              {% endif %}
+            </p>
+          </div>
+          <div class="row-actions">
+            <form method="post" action="{% url 'favorites:favorite_notify' favorite.pk %}">
+              {% csrf_token %}
+              {% if favorite.notify %}
+                <input type="hidden" name="notify" value="off">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                  <i class="bi bi-bell-slash" aria-hidden="true"></i> 關閉通知<span class="visually-hidden">：{{ book.title }}</span>
+                </button>
+              {% else %}
+                <input type="hidden" name="notify" value="on">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                  <i class="bi bi-bell" aria-hidden="true"></i> 開啟通知<span class="visually-hidden">：{{ book.title }}</span>
+                </button>
+              {% endif %}
+            </form>
+            <form method="post" action="{% url 'favorites:favorite_remove' favorite.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-heartbreak" aria-hidden="true"></i> 取消收藏<span class="visually-hidden">：{{ book.title }}</span>
+              </button>
+            </form>
+          </div>
+        </li>
+      {% endwith %}
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="empty-state">
+    <span class="empty-state-icon" aria-hidden="true"><i class="bi bi-heart"></i></span>
+    <p class="empty-state-title">你還沒有收藏任何書。</p>
+    <p>在書籍頁或刊登頁按「收藏這本書」，有人上架時就會通知你。</p>
+    <p><a class="btn btn-primary" href="/">逛二手書</a></p>
+  </div>
+{% endif %}
+{% endblock %}

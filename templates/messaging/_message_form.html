@@ -1,0 +1,13 @@
+{% comment %}
+送出訊息的表單；賣家回覆時表單帶隱藏的收件者（由 form_errors.html 輸出）。
+用法：{% include "messaging/_message_form.html" with form=form submit="送出訊息" %}
+{% endcomment %}
+<hr class="divider">
+<form method="post" action="{% url 'messaging:listing_messages' listing.pk %}" novalidate>
+  {% csrf_token %}
+  {% include "includes/form_errors.html" with form=form %}
+  {% include "includes/form_field.html" with field=form.content %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-send" aria-hidden="true"></i> {{ submit }}</button>
+  </div>
+</form>

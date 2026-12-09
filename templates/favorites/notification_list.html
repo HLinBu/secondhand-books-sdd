@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load catalog_tags %}
+{% block title %}站內通知｜二手書交易平台{% endblock %}
+{% block content %}
+{# 站內通知（pages.md /notifications/、OP-31）：列出自己的通知；打開這一頁後，顯示的通知標為已讀 #}
+<div class="page-head">
+  <div>
+    <h1>站內通知</h1>
+    <p class="lead-text">
+      {% if unread_total %}有 {{ unread_total }} 則新通知，打開這一頁後已標為已讀。{% else %}收藏的書有新刊登時，通知會出現在這裡。{% endif %}
+    </p>
+  </div>
+  <a class="btn btn-outline-secondary" href="{% url 'favorites:favorite_list' %}"><i class="bi bi-heart" aria-hidden="true"></i> 我的收藏</a>
+</div>
+
+{% if notifications %}
+  <ul class="row-list">
+    {% for notification in notifications %}
+      {% with listing=notification.listing %}
+        <li class="row-item{% if notification.listing_is_public %} is-link{% endif %}"{% if not notification.is_read %} data-unread{% endif %}>
+          {% with photo=listing.photos.all.0 %}
+            {% if photo and notification.listing_is_public %}
+              {% include "includes/cover.html" with src=photo.image.url book=listing.book alt="" size="sm" %}
+            {% else %}
+              {% include "includes/cover.html" with src="" book=listing.book alt="" size="sm" %}
+            {% endif %}
+          {% endwith %}
+          <div class="row-main">
+            <div class="row-top">
+              {% if not notification.is_read %}<span class="tag tag-brand"><i class="bi bi-dot" aria-hidden="true"></i> 未讀</span>{% endif %}
+              {% listing_status_badge listing %}
+            </div>
+            {% if notification.listing_is_public %}
+              <a class="stretched row-title row-title-wrap" href="{% url 'catalog:listing_detail' listing.pk %}">{{ notification.content }}</a>
+            {% else %}
+              <p class="row-title row-title-wrap">{{ notification.content }}</p>
+              <p class="row-note">這筆刊登已下架，無法查看。</p>
+            {% endif %}
+            <p class="row-meta">
+              <span class="num"><i class="bi bi-clock" aria-hidden="true"></i> {{ notification.created_at|date:"Y/m/d H:i" }}</span>
+            </p>
+          </div>
+          {% if notification.listing_is_public %}<i class="bi bi-chevron-right row-chevron" aria-hidden="true"></i>{% endif %}
+        </li>
+      {% endwith %}
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="empty-state">
+    <span class="empty-state-icon" aria-hidden="true"><i class="bi bi-bell"></i></span>
+    <p class="empty-state-title">目前沒有通知。</p>
+    <p>收藏想找的書並開啟到貨通知，有人上架時就會通知你。</p>
+    <p><a class="btn btn-primary" href="{% url 'favorites:favorite_list' %}"><i class="bi bi-heart" aria-hidden="true"></i> 我的收藏</a></p>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{# 導覽列的「收藏」「站內通知」項目（US9，T094），放在已登入使用者的 <ul class="navbar-nav"> 裡 #}
+{# unread_notification_count 來自 apps.favorites.context_processors.unread_notifications #}
+{% url 'favorites:favorite_list' as favorites_url %}
+{% url 'favorites:notification_list' as notifications_url %}
+<li class="nav-item">
+  <a class="nav-link" href="{{ favorites_url }}" {% if request.path == favorites_url %}aria-current="page"{% endif %}>
+    <i class="bi bi-heart" aria-hidden="true"></i> 收藏
+  </a>
+</li>
+<li class="nav-item">
+  <a class="nav-link" href="{{ notifications_url }}" {% if request.path == notifications_url %}aria-current="page"{% endif %}>
+    <i class="bi bi-bell" aria-hidden="true"></i> 通知
+    {% if unread_notification_count %}
+      <span class="badge rounded-pill text-bg-danger"><span aria-hidden="true">{% if unread_notification_count > 99 %}99+{% else %}{{ unread_notification_count }}{% endif %}</span><span class="visually-hidden">{{ unread_notification_count }} 則未讀通知</span></span>
+    {% endif %}
+  </a>
+</li>
