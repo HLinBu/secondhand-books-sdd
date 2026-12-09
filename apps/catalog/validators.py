@@ -24,3 +24,17 @@ def validate_image(file):
 
     if image_format not in ALLOWED_IMAGE_FORMATS:
         raise ValidationError("只接受 JPEG、PNG、WebP 格式的圖片。")
+
+
+# FR-008、AI-11：刊登照片 1 到 5 張；爭議證據的規則相同（data-model：Dispute）
+MIN_PHOTOS = 1
+MAX_PHOTOS = 5
+
+
+def validate_photos(files):
+    """檢查一組上傳的照片：張數 1 到 5，每張都通過 validate_image。"""
+    files = list(files)
+    if not MIN_PHOTOS <= len(files) <= MAX_PHOTOS:
+        raise ValidationError(f"照片需要 {MIN_PHOTOS} 到 {MAX_PHOTOS} 張。")
+    for file in files:
+        validate_image(file)

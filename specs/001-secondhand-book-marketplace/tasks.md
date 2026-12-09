@@ -51,10 +51,10 @@ description: "Task list for 二手書交易平台 MVP implementation"
 - [X] T011 [P] 建立 `static/css/site.css`：覆寫 Bootstrap 的品牌色（青綠色）、字型、圓角、陰影，並提供卡片、書封、狀態標籤、窄表單等共用樣式；設定 django-unfold 後台主題使用相同品牌色（NFR-009、research R-08，Implement-1 修訂）
 - [X] T012 [P] 在 `apps/catalog/validators.py` 建立 `validate_image(file)`：用 Pillow 開啟並確認格式為 JPEG、PNG 或 WEBP，不只看副檔名；檔案大小上限 5 MB；錯誤訊息說明原因（「只接受 JPEG、PNG、WebP，單張最多 5 MB」，NFR-005、AI-11、research R-07）
 - [X] T013 [P] 在 `apps/catalog/tests/test_validators.py` 測試 `validate_image`：JPEG、PNG、WebP 通過；超過 5 MB 拒絕；副檔名改成 `.jpg` 的文字檔拒絕；GIF 拒絕
-- [X] T014 [P] 在 `apps/backoffice/models.py` 建立 `AdminLog`：`actor`（操作者，FK User）、`created_at`（時間）、`target`（對象，文字，例如「Order #12」）、`content`（內容）；「紀錄只能新增，不能修改或刪除」：覆寫 `save()` 在已存在時拋出例外，覆寫 `delete()` 拋出例外（P-05、FR-030）
-- [X] T015 在 `apps/backoffice/services.py` 建立 `record_admin_action(actor, target, content)`，寫入一筆 `AdminLog`（依賴 T014）
+- [X] T014 [P] 在 `apps/backoffice/models.py` 建立 `AdminLog`：`actor`（操作者，FK User，`null=True, on_delete=SET_NULL`）、`actor_label`（操作者 Email 的快照）、`created_at`（時間）、`target_type`、`target_id`、`target_label`（對象的類型、編號與顯示文字）、`content`（內容）；「紀錄只能新增，不能修改或刪除」：覆寫 `save()` 在已存在時拋出例外，覆寫 `delete()` 拋出例外（P-05、FR-030）；操作者或對象被刪除後紀錄仍保留（Q-02、HW5 design review #2）
+- [X] T015 在 `apps/backoffice/services.py` 建立 `record_admin_action(actor, target, content)`：`target` 是被操作的物件，類型、編號與顯示文字由函式填入；寫入一筆 `AdminLog`（依賴 T014）
 - [X] T016 [P] 在 `apps/backoffice/tests/test_admin_log.py` 測試：`record_admin_action` 會新增紀錄；修改或刪除既有紀錄會失敗
-- [X] T017 [P] 在 `apps/accounts/decorators.py` 建立 `verified_required`：未登入導向登入頁；未驗證 Email 時顯示「請先完成 Email 驗證」並拒絕（AI-01）
+- [X] T017 [P] 在 `apps/accounts/decorators.py` 建立 `verified_required`：未登入導向登入頁；`user.can_trade` 為 False 時顯示「請先完成 Email 驗證」並拒絕（AI-01）；`can_trade` 定義在 `User`，頁面與 service 共用同一條規則（HW5 design review #10）
 - [X] T018 設定 `config/urls.py`：`/admin/` 與各 app 的 `urls.py`；`DEBUG` 時提供 `media/` 檔案
 - [X] T019 產生並套用 backoffice 的 migration：`apps/backoffice/migrations/0001_initial.py`
 
@@ -102,12 +102,12 @@ description: "Task list for 二手書交易平台 MVP implementation"
 
 ### Implementation for User Story 2
 
-- [ ] T033 [US2] 在 `apps/catalog/models.py` 建立 `Book`：`isbn`（「不可重複」）、`title`、`author`、`publisher`、`edition`、`category`（choices：「教科書、文學小說、商業理財、語言學習、電腦資訊、藝術設計、兒童讀物、其他（V-01）」）、`cover`（ImageField，可為空，套用 `validate_image`）
-- [ ] T034 [US2] 在 `apps/catalog/models.py` 建立 `Listing`：`seller`（FK User）、`book`（FK Book）、`condition_note`（書況說明）、`price`（正整數，「新台幣整數，至少 1 元（V-04）」）、`status`（choices：「上架中、交易中、已售出、已下架（AI-03）」，預設上架中）、`created_at`；以及 `ListingPhoto`：`listing`（FK）、`image`（套用 `validate_image`）
-- [ ] T035 [US2] 產生並套用 catalog 的 migration：`apps/catalog/migrations/0001_initial.py`（依賴 T033、T034）
+- [X] T033 [US2] 在 `apps/catalog/models.py` 建立 `Book`：`isbn`（「不可重複」）、`title`、`author`、`publisher`、`edition`、`category`（choices：「教科書、文學小說、商業理財、語言學習、電腦資訊、藝術設計、兒童讀物、其他（V-01）」）、`cover`（ImageField，可為空，套用 `validate_image`）
+- [X] T034 [US2] 在 `apps/catalog/models.py` 建立 `Listing`：`seller`（FK User）、`book`（FK Book）、`condition_note`（書況說明）、`price`（正整數，「新台幣整數，至少 1 元（V-04）」）、`status`（choices：「上架中、交易中、已售出、已下架（AI-03）」，預設上架中；值用英文代碼 `active`、`reserved`、`sold`、`withdrawn`）、`created_at`；以及 `ListingPhoto`：`listing`（FK）、`image`（套用 `validate_image`）；狀態轉換只由 `apps/catalog/services.py` 的 `reserve_listing`、`release_listing`、`mark_listing_sold`、`withdraw_listing` 執行，其他 app 不直接寫入 `status`（HW5 design review #3）
+- [X] T035 [US2] 產生並套用 catalog 的 migration：`apps/catalog/migrations/0001_initial.py`（依賴 T033、T034）
 - [ ] T036 [P] [US2] 在 `apps/catalog/signals.py` 定義 `listing_published` 訊號（參數：listing），供 US9 訂閱
 - [ ] T037 [US2] 在 `apps/catalog/forms.py` 建立 `BookForm`、`ListingForm` 與多檔上傳欄位；驗證照片「1 到 5 張」，每張套用 `validate_image`（FR-008、AI-11）
-- [ ] T038 [US2] 在 `apps/catalog/services.py` 實作 `create_listing(seller, isbn, book_data, listing_data, photos)`：ISBN 已存在時使用既有書目，否則建立新書目（AI-02）；在同一交易中建立刊登與照片；完成後送出 `listing_published`
+- [ ] T038 [US2] 在 `apps/catalog/services.py` 實作 `create_listing(seller, isbn, book_data, listing_data, photos)`（檔案已有刊登狀態轉換函式，見 T034）：以 `seller.can_trade` 檢查可否上架（HW5 design review #10）；ISBN 已存在時使用既有書目，否則建立新書目（AI-02）；在同一交易中建立刊登與照片；完成後送出 `listing_published`
 - [ ] T039 [US2] 在 `apps/catalog/views.py` 實作建立刊登（`verified_required`；GET 帶 `?isbn=` 時預先填入書目）、我的刊登、修改刊登、下架刊登；修改與下架只允許本人且狀態為「上架中」（FR-010、AI-03）
 - [ ] T040 [US2] 在 `apps/catalog/urls.py` 設定 `listings/new/`、`listings/mine/`、`listings/<id>/edit/`、`listings/<id>/withdraw/`
 - [ ] T041 [P] [US2] 建立範本 `templates/catalog/listing_form.html`、`listing_mine.html`、`listing_withdraw_confirm.html`
@@ -145,22 +145,22 @@ description: "Task list for 二手書交易平台 MVP implementation"
 
 ### Tests for User Story 4
 
-- [ ] T047 [P] [US4] 在 `apps/orders/tests/test_transitions.py` 測試轉換表：data-model「訂單狀態轉換」中的每一條轉換都成功且刊登狀態正確連動；表外轉換（例如待出貨 → 訂單完成）拋出例外且資料不變（NFR-001、research R-04）
-- [ ] T048 [P] [US4] 在 `apps/orders/tests/test_place_order.py` 測試 OP-13：成功建立「待出貨」訂單並記錄成交價與收件資訊，刊登變「交易中」；未驗證 Email 被拒絕；賣家對自己的刊登被拒絕（AI-08）；刊登不是「上架中」被拒絕；刊登已被另一筆訂單鎖定時，第二次下單被拒絕且只存在一筆訂單（NFR-002、research R-03）
-- [ ] T049 [P] [US4] 在 `apps/orders/tests/test_fulfilment.py` 測試 OP-14 至 OP-16：出貨建立物流紀錄（已出貨、出貨時間）；取貨更新為已取貨並記錄取貨時間；確認收貨記錄完成時間且刊登「已售出」；非本人或狀態不符被拒絕
+- [X] T047 [P] [US4] 在 `apps/orders/tests/test_transitions.py` 測試轉換表：data-model「訂單狀態轉換」中的每一條轉換都成功且刊登狀態正確連動；表外轉換（例如待出貨 → 訂單完成）拋出例外且資料不變（NFR-001、research R-04）
+- [X] T048 [P] [US4] 在 `apps/orders/tests/test_place_order.py` 測試 OP-13：成功建立「待出貨」訂單並記錄成交價與收件資訊，刊登變「交易中」；未驗證 Email 被拒絕；賣家對自己的刊登被拒絕（AI-08）；刊登不是「上架中」被拒絕；刊登已被另一筆訂單鎖定時，第二次下單被拒絕且只存在一筆訂單（NFR-002、research R-03）
+- [X] T049 [P] [US4] 在 `apps/orders/tests/test_fulfilment.py` 測試 OP-14 至 OP-16：出貨建立物流紀錄（已出貨、出貨時間）；取貨更新為已取貨並記錄取貨時間；確認收貨記錄完成時間且刊登「已售出」；非本人或狀態不符被拒絕
 - [ ] T050 [P] [US4] 在 `apps/orders/tests/test_deadlines.py` 測試 OP-17：以 `--now` 指定時間，下單滿 3 天的「待出貨」變「已取消」（取消原因：下單後 3 天未出貨）且刊登回到「上架中」；取貨滿 3 天的「待確認收貨」變「訂單完成」且刊登「已售出」；未滿 3 天不變；「爭議處理中」不變（AI-05）
-- [ ] T051 [P] [US4] 在 `apps/orders/tests/test_recipient_info.py` 測試 OP-18：待出貨、運送中、待確認收貨、爭議處理中時賣家看得到收件資訊；訂單完成、已取消時看不到；非訂單當事人不能開啟訂單詳情
+- [ ] T051 [P] [US4] 在 `apps/orders/tests/test_recipient_info.py` 測試 OP-18：待出貨、運送中、待確認收貨、爭議處理中時賣家看得到收件資訊；訂單完成、已取消時看不到；非訂單當事人不能開啟訂單詳情（`Order.recipient_info_for` 的規則已在這個檔案測試；「非訂單當事人不能開啟訂單詳情」待 T059 完成後補上）
 
 ### Implementation for User Story 4
 
-- [ ] T052 [US4] 在 `apps/orders/models.py` 建立 `Order`：`buyer`、`seller`（FK User）、`listing`（FK Listing）、`price`（「下單當下的刊登價格」）、`created_at`、`status`（choices：待出貨、運送中、待確認收貨、訂單完成、已取消、爭議處理中）、`recipient_name`、`recipient_phone`、`recipient_address_or_store`（「收件人姓名、手機、收件地址或取貨門市（V-05）」）、`completed_at`、`cancelled_at`（可為空）、`cancel_reason`（choices：「下單後 3 天未出貨、出貨前取消（買家）、出貨前取消（賣家）、爭議裁決買家有理」，可為空）
-- [ ] T053 [US4] 在 `apps/orders/models.py` 建立 `Shipment`：`order`（OneToOne，「一筆訂單一筆物流紀錄」）、`method`（choices：「超商取貨、宅配，皆為模擬（V-02）」）、`tracking_number`、`status`（choices：「已出貨、已取貨（V-03）」）、`shipped_at`、`picked_up_at`（可為空）
-- [ ] T054 [US4] 產生並套用 orders 的 migration：`apps/orders/migrations/0001_initial.py`（依賴 T052、T053）
-- [ ] T055 [US4] 在 `apps/orders/transitions.py` 實作轉換表與 `apply_event(order, event, now)`：以 data-model「訂單狀態轉換」為唯一依據，表外轉換拋出 `InvalidTransition`；在 `transaction.atomic()` 中同時更新訂單、刊登狀態、完成或取消時間與原因（research R-04）
-- [ ] T056 [US4] 在 `apps/orders/services.py` 實作 `place_order(buyer, listing_id, recipient)`：檢查 Email 已驗證、不是自己的刊登；以 `Listing.objects.filter(pk=..., status="上架中").update(status="交易中")` 條件更新，回傳 0 時拒絕；成功後建立訂單（research R-03）；以及 `ship`、`pickup`、`confirm` 三個函式，皆透過 `apply_event`（依賴 T055）
+- [X] T052 [US4] 在 `apps/orders/models.py` 建立 `Order`：`buyer`、`seller`（FK User）、`listing`（FK Listing）、`price`（「下單當下的刊登價格」）、`created_at`、`status`（choices：待出貨、運送中、待確認收貨、訂單完成、已取消、爭議處理中）、`recipient_name`、`recipient_phone`、`recipient_address_or_store`（「收件人姓名、手機、收件地址或取貨門市（V-05）」）、`completed_at`、`cancelled_at`（可為空）、`cancel_reason`（choices：「下單後 3 天未出貨、出貨前取消（買家）、出貨前取消（賣家）、爭議裁決買家有理」，可為空）；狀態與取消原因的值用英文代碼；`recipient_info_for(viewer)` 集中收件資訊的顯示規則，頁面與後台不直接讀三個收件欄位（HW5 design review #6）
+- [X] T053 [US4] 在 `apps/orders/models.py` 建立 `Shipment`：`order`（OneToOne，「一筆訂單一筆物流紀錄」）、`method`（choices：「超商取貨、宅配，皆為模擬（V-02）」）、`tracking_number`、`status`（choices：「已出貨、已取貨（V-03）」）、`shipped_at`、`picked_up_at`（可為空）
+- [X] T054 [US4] 產生並套用 orders 的 migration：`apps/orders/migrations/0001_initial.py`（依賴 T052、T053）
+- [X] T055 [US4] 在 `apps/orders/transitions.py` 實作轉換表與 `apply_event(order, event, now)`：以 data-model「訂單狀態轉換」為唯一依據，表外轉換拋出 `InvalidTransition`；在 `transaction.atomic()` 中同時更新訂單、刊登狀態、完成或取消時間與原因（research R-04）；轉換表寫成資料 `TRANSITIONS`，事件拆成 `CANCEL_BY_BUYER`、`CANCEL_BY_SELLER`、`AUTO_CANCEL`、`RULE_FOR_SELLER`、`RULE_FOR_BUYER` 等，取消原因由表決定；刊登連動呼叫 catalog services（HW5 design review #3、#7）
+- [X] T056 [US4] 在 `apps/orders/services.py` 實作 `place_order(buyer, listing_id, recipient)`：檢查 `buyer.can_trade`、不是自己的刊登；呼叫 `catalog.services.reserve_listing()` 條件更新，回傳 False 時拒絕；成功後建立訂單（research R-03）；以及 `ship`、`pickup`、`confirm` 三個函式，皆透過 `apply_event`（依賴 T055）；每個函式用 `transaction.atomic()` 包住狀態轉換與物流紀錄（HW5 design review #3、#7、#10）
 - [ ] T057 [US4] 在 `apps/orders/management/commands/process_order_deadlines.py` 實作期限處理指令，支援 `--now` 參數；透過 `apply_event` 處理兩種逾期；不處理「爭議處理中」（research R-05）
 - [ ] T058 [US4] 在 `apps/orders/forms.py` 建立 `OrderForm`（收件資訊三欄，皆必填）與 `ShipForm`（物流方式、託運單號）
-- [ ] T059 [US4] 在 `apps/orders/views.py` 實作下單（`verified_required`）、我的訂單（買家、賣家分頁）、訂單詳情（只有當事人可開啟；收件資訊只在 4 個進行中狀態顯示給賣家）、出貨、取貨、確認收貨；違反前置條件時不改資料並顯示原因
+- [ ] T059 [US4] 在 `apps/orders/views.py` 實作下單（`verified_required`）、我的訂單（買家、賣家分頁）、訂單詳情（只有當事人可開啟；收件資訊一律用 `order.recipient_info_for(request.user)` 取得，不在 view 判斷狀態）、出貨、取貨、確認收貨；違反前置條件時不改資料並顯示原因
 - [ ] T060 [US4] 在 `apps/orders/urls.py` 設定 `listings/<id>/order/`、`orders/`、`orders/<id>/`、`orders/<id>/ship/`、`orders/<id>/pickup/`、`orders/<id>/confirm/`
 - [ ] T061 [P] [US4] 建立範本 `templates/orders/order_form.html`、`order_list.html`、`order_detail.html`（依狀態與角色顯示可執行的按鈕）、`ship_form.html`
 
@@ -176,14 +176,14 @@ description: "Task list for 二手書交易平台 MVP implementation"
 
 ### Tests for User Story 5
 
-- [ ] T062 [P] [US5] 在 `apps/orders/tests/test_reviews.py` 測試 OP-21：訂單完成未滿 14 天，買家與賣家各可評價一次；第二次被拒絕（AI-04）；星等 0 或 6 被拒絕；訂單完成滿 14 天後被拒絕；「已取消」被拒絕；非當事人被拒絕
-- [ ] T063 [P] [US5] 在 `apps/accounts/tests/test_average_rating.py` 測試 FR-004：平均評價合計當買家與當賣家收到的評價；沒有評價時為空
+- [X] T062 [P] [US5] 在 `apps/orders/tests/test_reviews.py` 測試 OP-21：訂單完成未滿 14 天，買家與賣家各可評價一次；第二次被拒絕（AI-04）；星等 0 或 6 被拒絕；訂單完成滿 14 天後被拒絕；「已取消」被拒絕；非當事人被拒絕
+- [X] T063 [P] [US5] 在 `apps/orders/tests/test_reviews.py` 測試 FR-004 的 `average_rating_for`：平均評價合計當買家與當賣家收到的評價；沒有評價時為空
 
 ### Implementation for User Story 5
 
-- [ ] T064 [US5] 在 `apps/orders/models.py` 建立 `Review`：`order`（FK）、`reviewer`、`reviewee`（FK User）、`stars`（「1 到 5 的整數（AI-04）」）、`content`、`created_at`；`UniqueConstraint(order, reviewer)`（「同一評價者對同一訂單只能評價一次」），並產生 migration
-- [ ] T065 [US5] 在 `apps/orders/services.py` 實作 `create_review(order, reviewer, stars, content, now)`：只允許「訂單完成」且 `now - completed_at` 未滿 14 天；評價者必須是買家或賣家，被評價者為另一方（FR-026）
-- [ ] T066 [US5] 在 `apps/accounts/models.py` 為 `User` 加上 `average_rating` 屬性：以 `reviewee=self` 的所有評價星等取平均，沒有評價時回傳 None（FR-004）
+- [X] T064 [US5] 在 `apps/orders/models.py` 建立 `Review`：`order`（FK）、`reviewer`、`reviewee`（FK User）、`stars`（「1 到 5 的整數（AI-04）」）、`content`、`created_at`；`UniqueConstraint(order, reviewer)`（「同一評價者對同一訂單只能評價一次」），並產生 migration
+- [X] T065 [US5] 在 `apps/orders/services.py` 實作 `create_review(order, reviewer, stars, content, now)`：只允許「訂單完成」且 `now - completed_at` 未滿 14 天；評價者必須是買家或賣家，被評價者為另一方（FR-026）
+- [X] T066 [US5] 在 `apps/orders/services.py` 實作 `average_rating_for(user)`：以 `reviewee=user` 的所有評價星等取平均，沒有評價時回傳 None；列表頁用 `with_average_rating(queryset)` 一次算好（FR-004）。不放在 `User`，accounts 不依賴 orders（HW5 design review #4）
 - [ ] T067 [US5] 在 `apps/orders/views.py`、`apps/orders/urls.py` 加入 `orders/<id>/review/`，並建立範本 `templates/orders/review_form.html`；訂單詳情在可評價時顯示評價按鈕
 
 **Checkpoint**: T062、T063 通過；quickstart 情境 1 全部完成
@@ -198,13 +198,13 @@ description: "Task list for 二手書交易平台 MVP implementation"
 
 ### Tests for User Story 6
 
-- [ ] T068 [P] [US6] 在 `apps/orders/tests/test_cancel.py` 測試 OP-19：「待出貨」時買家取消（取消原因：出貨前取消（買家））、賣家取消（出貨前取消（賣家））皆成功且刊登回到「上架中」；「運送中」及之後被拒絕；非當事人被拒絕
-- [ ] T069 [P] [US6] 在 `apps/orders/tests/test_dispute.py` 測試 OP-20：「待確認收貨」時買家提出爭議（原因與 1 張證據照片）後訂單變「爭議處理中」；其他狀態被拒絕；賣家不能提出；證據照片不符 `validate_image` 被拒絕
+- [X] T068 [P] [US6] 在 `apps/orders/tests/test_cancel.py` 測試 OP-19：「待出貨」時買家取消（取消原因：出貨前取消（買家））、賣家取消（出貨前取消（賣家））皆成功且刊登回到「上架中」；「運送中」及之後被拒絕；非當事人被拒絕
+- [X] T069 [P] [US6] 在 `apps/orders/tests/test_dispute.py` 測試 OP-20：「待確認收貨」時買家提出爭議（原因與 1 張證據照片）後訂單變「爭議處理中」；其他狀態被拒絕；賣家不能提出；證據照片不符 `validate_image` 被拒絕
 
 ### Implementation for User Story 6
 
-- [ ] T070 [US6] 在 `apps/orders/models.py` 建立 `Dispute`：`order`（OneToOne，「一筆訂單最多一筆爭議」）、`reason`、`ruling`（choices：賣家有理、買家有理，「裁決前為空」）、`ruled_by`（FK User，可為空）、`ruled_at`（可為空）；以及 `DisputeEvidence`：`dispute`（FK）、`image`（「照片，規則同刊登照片」：1 到 5 張，套用 `validate_image`）；產生 migration
-- [ ] T071 [US6] 在 `apps/orders/services.py` 實作 `cancel_order(order, user, now)` 與 `open_dispute(order, buyer, reason, photos, now)`，皆透過 `apply_event`
+- [X] T070 [US6] 在 `apps/orders/models.py` 建立 `Dispute`：`order`（OneToOne，「一筆訂單最多一筆爭議」）、`reason`、`ruling`（choices：賣家有理、買家有理，「裁決前為空」）、`ruled_by`（FK User，可為空）、`ruled_at`（可為空）；以及 `DisputeEvidence`：`dispute`（FK）、`image`（「照片，規則同刊登照片」：1 到 5 張，套用 `validate_image`）；產生 migration
+- [X] T071 [US6] 在 `apps/orders/services.py` 實作 `cancel_order(order, user, now)` 與 `open_dispute(order, buyer, reason, photos, now)`，皆透過 `apply_event`；`open_dispute` 在同一個交易內建立爭議、證據並轉換訂單狀態（HW5 design review #7）
 - [ ] T072 [US6] 在 `apps/orders/forms.py` 建立 `DisputeForm`（原因、證據照片 1 到 5 張）
 - [ ] T073 [US6] 在 `apps/orders/views.py`、`apps/orders/urls.py` 加入 `orders/<id>/cancel/`、`orders/<id>/dispute/`，並建立範本 `templates/orders/cancel_confirm.html`、`dispute_form.html`
 
@@ -221,18 +221,18 @@ description: "Task list for 二手書交易平台 MVP implementation"
 ### Tests for User Story 7
 
 - [ ] T074 [P] [US7] 在 `apps/backoffice/tests/test_access.py` 測試 OP-22：一般使用者開啟 `/admin/` 被拒絕；管理員可進入
-- [ ] T075 [P] [US7] 在 `apps/backoffice/tests/test_ruling.py` 測試 OP-24：爭議頁面顯示刊登照片、爭議證據與該刊登的站內訊息；裁決賣家有理 → 訂單完成、刊登已售出；裁決買家有理 → 已取消（取消原因：爭議裁決買家有理）、刊登上架中；記錄裁決者與時間；各寫入一筆 `AdminLog`
-- [ ] T076 [P] [US7] 在 `apps/backoffice/tests/test_admin_actions.py` 測試 OP-25 至 OP-27：下架「上架中」刊登成功、其他狀態被拒絕；停權後該使用者無法登入；有進行中訂單（待出貨、運送中、待確認收貨、爭議處理中）時執行刪除被拒絕，沒有時刪除成功（AI-09）；每個操作都寫入 `AdminLog`
+- [ ] T075 [P] [US7] 在 `apps/backoffice/tests/test_ruling.py` 測試 OP-24：爭議頁面顯示刊登照片、爭議證據與該刊登的站內訊息；裁決賣家有理 → 訂單完成、刊登已售出；裁決買家有理 → 已取消（取消原因：爭議裁決買家有理）、刊登上架中；記錄裁決者與時間；各寫入一筆 `AdminLog`（裁決的 service 層已在 `apps/backoffice/tests/test_operations.py` 測試；本項剩下後台頁面的部分）
+- [ ] T076 [P] [US7] 在 `apps/backoffice/tests/test_admin_actions.py` 測試 OP-25 至 OP-27：下架「上架中」刊登成功、其他狀態被拒絕；停權後該使用者無法登入；有進行中訂單（待出貨、運送中、待確認收貨、爭議處理中）時執行刪除被拒絕，沒有時刪除成功（AI-09）；每個操作都寫入 `AdminLog`（三個操作的 service 層已在 `apps/backoffice/tests/test_operations.py` 測試；本項剩下後台頁面的部分）
 - [ ] T077 [P] [US7] 在 `apps/backoffice/tests/test_admin_log_coverage.py` 測試：在後台新增、修改、刪除使用者、刊登、訂單、爭議時，都寫入 `AdminLog`（FR-030）
 
 ### Implementation for User Story 7
 
 - [ ] T078 [US7] 在 `apps/backoffice/admin_base.py` 建立 `LoggedModelAdmin`：覆寫 `log_addition`、`log_change`、`log_deletion`，在 Django 內建紀錄之外同時呼叫 `record_admin_action`（research R-06）
-- [ ] T079 [US7] 在 `apps/accounts/admin.py` 註冊 `User`（繼承 `LoggedModelAdmin`）：清單顯示 Email、暱稱、角色、驗證狀態、停權狀態、刪除帳號申請時間；動作「停權」與「執行刪除帳號申請」（後者在有進行中訂單時拒絕並顯示原因），皆寫入 `AdminLog`
-- [ ] T080 [US7] 依 Q-02「保留紀錄，使用者欄位設為空並顯示『已刪除的使用者』」，將 `Order.buyer`、`Order.seller`、`Review.reviewer`、`Review.reviewee`、`Message.sender`、`Message.recipient`、`Dispute.ruled_by`、`AdminLog.actor`、`Listing.seller` 設為 `null=True, on_delete=SET_NULL`，範本中為空時顯示「已刪除的使用者」；執行刪除前，將該使用者「上架中」的刊登改為「已下架」；`Favorite.user`、`Notification.recipient` 隨帳號刪除（`CASCADE`）；產生 migration
-- [ ] T081 [P] [US7] 在 `apps/catalog/admin.py` 註冊 `Book`、`Listing`（繼承 `LoggedModelAdmin`），`Listing` 加上動作「下架」（只允許「上架中」）
-- [ ] T082 [P] [US7] 在 `apps/orders/admin.py` 註冊 `Order`、`Shipment`、`Review`（繼承 `LoggedModelAdmin`；訂單狀態欄位唯讀，狀態只能透過 `apply_event` 變更）
-- [ ] T083 [US7] 在 `apps/orders/admin.py` 註冊 `Dispute`（繼承 `LoggedModelAdmin`）：詳情頁顯示刊登照片、爭議證據、該刊登的站內訊息（US8 尚未完成時顯示「無訊息」）；動作「裁決賣家有理」「裁決買家有理」，透過 `apply_event` 並記錄裁決者、時間，寫入 `AdminLog`
+- [ ] T079 [US7] 在 `apps/accounts/admin.py` 註冊 `User`（繼承 `LoggedModelAdmin`）：清單顯示 Email、暱稱、角色、驗證狀態、停權狀態、刪除帳號申請時間；動作「停權」與「執行刪除帳號申請」（後者在有進行中訂單時拒絕並顯示原因），皆寫入 `AdminLog`；兩個動作只呼叫 `backoffice.operations.suspend_user`、`delete_account`，前置條件與 `AdminLog` 由 operations 負責（HW5 design review #8）
+- [ ] T080 [US7] 依 Q-02「保留紀錄，使用者欄位設為空並顯示『已刪除的使用者』」，將 `Order.buyer`、`Order.seller`、`Review.reviewer`、`Review.reviewee`、`Message.sender`、`Message.recipient`、`Dispute.ruled_by`、`AdminLog.actor`、`Listing.seller` 設為 `null=True, on_delete=SET_NULL`，範本中為空時顯示「已刪除的使用者」；執行刪除前，將該使用者「上架中」的刊登改為「已下架」；`Favorite.user`、`Notification.recipient` 隨帳號刪除（`CASCADE`）；產生 migration。已完成：`Order.buyer`、`Order.seller`、`Review.reviewer`、`Review.reviewee`、`Dispute.ruled_by`、`AdminLog.actor`、`Listing.seller` 的 `SET_NULL`，以及刪除帳號的唯一入口 `backoffice.operations.delete_account`（先下架「上架中」的刊登）。待完成：`Message`、`Favorite`、`Notification` 建立時（T086、T091）套用同樣規則；範本顯示「已刪除的使用者」（HW5 design review #2）
+- [ ] T081 [P] [US7] 在 `apps/catalog/admin.py` 註冊 `Book`、`Listing`（繼承 `LoggedModelAdmin`），`Listing` 加上動作「下架」（只允許「上架中」），動作只呼叫 `backoffice.operations.withdraw_listing`（HW5 design review #8）
+- [ ] T082 [P] [US7] 在 `apps/orders/admin.py` 註冊 `Order`、`Shipment`、`Review`（繼承 `LoggedModelAdmin`；訂單狀態欄位唯讀，狀態只能透過 `apply_event` 變更）；清單不顯示收件欄位（HW5 design review #6）
+- [ ] T083 [US7] 在 `apps/orders/admin.py` 註冊 `Dispute`（繼承 `LoggedModelAdmin`）：詳情頁顯示刊登照片、爭議證據、該刊登的站內訊息（US8 尚未完成時顯示「無訊息」）；動作「裁決賣家有理」「裁決買家有理」，只呼叫 `backoffice.operations.rule_dispute`（轉換訂單、記錄裁決者與時間、寫入 `AdminLog`；HW5 design review #8）
 - [ ] T084 [US7] 在 `apps/backoffice/admin.py` 註冊 `AdminLog` 為唯讀（不能新增、修改、刪除）
 
 **Checkpoint**: T074 至 T077 通過；quickstart 情境 4、5 可完成。US1 至 US7 完成即達成所有必做模組
