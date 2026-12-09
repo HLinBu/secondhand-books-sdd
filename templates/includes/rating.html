@@ -1,0 +1,14 @@
+{% comment %}
+平均評價：五顆星 + 數字。用法：{% include "includes/rating.html" with rating=rating %}
+rating 是 None 時顯示「尚無評價」。星星只是裝飾，數字與文字才是資訊（不只靠圖形表達）。
+{% endcomment %}
+{% load order_tags %}
+{% if rating is None %}
+  <span class="rating-none">尚無評價</span>
+{% else %}
+  <span class="rating">
+    <span class="stars" aria-hidden="true">{% for icon in rating|star_icons %}<i class="bi bi-{{ icon }}"></i>{% endfor %}</span>
+    <span class="rating-value">{{ rating|floatformat:1 }}</span>
+    <span class="visually-hidden">（滿分 5 分）</span>
+  </span>
+{% endif %}

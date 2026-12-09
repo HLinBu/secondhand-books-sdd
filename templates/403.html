@@ -2,12 +2,13 @@
 {% comment %}已登入但沒有權限時顯示（pages.md 共同規則）。{% endcomment %}
 {% block title %}沒有權限｜二手書交易平台{% endblock %}
 {% block content %}
-<div class="card form-narrow mx-auto text-center">
-  <div class="card-body p-4 p-md-5">
-    <div class="display-5 text-secondary mb-3"><i class="bi bi-shield-lock"></i></div>
-    <h1 class="h4 fw-bold mb-2">沒有權限</h1>
-    <p class="text-body-secondary mb-4">{% if exception %}{{ exception }}{% else %}你沒有權限開啟這個頁面。{% endif %}</p>
-    <a class="btn btn-primary" href="/"><i class="bi bi-house"></i> 回首頁</a>
+<div class="result-page">
+  <div class="result-code" aria-hidden="true">403</div>
+  <h1><i class="bi bi-shield-lock text-danger" aria-hidden="true"></i> 沒有權限</h1>
+  <p>{% if exception and exception != "沒有權限" %}{{ exception }}{% else %}你的帳號沒有開啟這個頁面的權限。{% endif %}</p>
+  <div class="result-actions">
+    <a class="btn btn-primary" href="/"><i class="bi bi-house" aria-hidden="true"></i> 回首頁</a>
+    {% if user.is_authenticated %}<a class="btn btn-outline-secondary" href="/orders/"><i class="bi bi-bag" aria-hidden="true"></i> 我的訂單</a>{% endif %}
   </div>
 </div>
 {% endblock %}

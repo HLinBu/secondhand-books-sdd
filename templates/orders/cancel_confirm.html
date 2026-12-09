@@ -2,24 +2,36 @@
 {% load ui %}
 {% block title %}取消訂單｜二手書交易平台{% endblock %}
 {% block content %}
-<div class="form-narrow">
-  <div class="page-header">
-    <h1>取消訂單</h1>
-    <p class="text-body-secondary mb-0">訂單 #{{ order.pk }}・{{ order.listing.book.title }}・NT$ {{ order.price }}</p>
-  </div>
-  <div class="card">
-    <div class="card-body p-4">
-      <p class="mb-2"><i class="bi bi-exclamation-triangle text-danger"></i> 確定要取消這筆訂單嗎？</p>
-      <p class="small text-body-secondary">取消之後不能復原，這本書會回到「上架中」，其他買家可以下單。</p>
-      <form method="post">
-        {% csrf_token %}
-        {% include "includes/form_fields.html" with form=form %}
-        <div class="d-grid gap-2">
-          <button type="submit" class="btn btn-danger"><i class="bi bi-x-circle"></i> 確定取消訂單</button>
-          <a class="btn btn-outline-secondary" href="{% url 'orders:order_detail' order.pk %}">不取消，回到訂單</a>
-        </div>
-      </form>
+<div class="form-page-narrow">
+  <nav aria-label="目前位置">
+    <ol class="crumbs">
+      <li><a href="{% url 'orders:order_list' %}">我的訂單</a></li>
+      <li><a href="{% url 'orders:order_detail' order.pk %}">訂單 #{{ order.pk }}</a></li>
+      <li><span aria-current="page">取消訂單</span></li>
+    </ol>
+  </nav>
+  <div class="card auth-card">
+    <div class="text-center">
+      <span class="confirm-icon" aria-hidden="true"><i class="bi bi-x-octagon"></i></span>
+      <h1 class="h4 fw-bold mb-2">確定要取消這筆訂單嗎？</h1>
     </div>
+    {% if request.user.pk == order.buyer_id %}
+      {% include "includes/order_context.html" with order=order counterpart_label="賣家" counterpart=order.seller %}
+    {% else %}
+      {% include "includes/order_context.html" with order=order counterpart_label="買家" counterpart=order.buyer %}
+    {% endif %}
+    <ul class="consequences my-4">
+      <li><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>取消之後不能復原。</span></li>
+      <li><i class="bi bi-shop" aria-hidden="true"></i><span>這本書會回到「上架中」，其他買家可以下單。</span></li>
+    </ul>
+    <form method="post">
+      {% csrf_token %}
+      {% include "includes/form_fields.html" with form=form %}
+      <div class="form-actions form-actions-block mt-0">
+        <button type="submit" class="btn btn-danger btn-lg"><i class="bi bi-x-circle" aria-hidden="true"></i> 確定取消訂單</button>
+        <a class="btn btn-ghost" href="{% url 'orders:order_detail' order.pk %}">不取消，回到訂單</a>
+      </div>
+    </form>
   </div>
 </div>
 {% endblock %}

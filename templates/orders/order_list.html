@@ -2,53 +2,63 @@
 {% load ui order_tags %}
 {% block title %}我的訂單｜二手書交易平台{% endblock %}
 {% block content %}
-<div class="page-header">
-  <h1>我的訂單</h1>
-  <p class="text-body-secondary mb-0">查看交易進度，點進訂單可以出貨、取貨、確認收貨或評價。</p>
+<div class="page-head">
+  <div>
+    <h1>我的訂單</h1>
+    <p class="lead-text">查看交易進度，點進訂單可以出貨、取貨、確認收貨或評價。</p>
+  </div>
 </div>
 
-<ul class="nav nav-tabs mb-3">
-  <li class="nav-item">
-    <a class="nav-link {% if role == 'buyer' %}active fw-semibold{% endif %}" href="{% url 'orders:order_list' %}"
-       {% if role == 'buyer' %}aria-current="page"{% endif %}><i class="bi bi-bag"></i> 我買的</a>
-  </li>
-  <li class="nav-item">
-    <a class="nav-link {% if role == 'seller' %}active fw-semibold{% endif %}" href="{% url 'orders:order_list' %}?role=seller"
-       {% if role == 'seller' %}aria-current="page"{% endif %}><i class="bi bi-shop"></i> 我賣的</a>
-  </li>
-</ul>
+<nav aria-label="訂單分類">
+  <ul class="seg-tabs">
+    <li><a href="{% url 'orders:order_list' %}" {% if role == 'buyer' %}aria-current="page"{% endif %}><i class="bi bi-bag" aria-hidden="true"></i> 我買的</a></li>
+    <li><a href="{% url 'orders:order_list' %}?role=seller" {% if role == 'seller' %}aria-current="page"{% endif %}><i class="bi bi-shop" aria-hidden="true"></i> 我賣的</a></li>
+  </ul>
+</nav>
 
-{% for order in orders %}
-  <a class="card card-hover mb-3 text-decoration-none text-reset" href="{% url 'orders:order_detail' order.pk %}">
-    <div class="card-body d-flex gap-3 align-items-center">
-      {% with photo=order.listing.photos.all.0 %}
-        {% if photo %}
-          <img src="{{ photo.image.url }}" alt="" class="rounded flex-shrink-0" style="width: 56px; height: 74px; object-fit: cover;">
-        {% else %}
-          <div class="card-cover rounded flex-shrink-0 d-flex align-items-center justify-content-center text-secondary" style="width: 56px;">
-            <i class="bi bi-book fs-4"></i>
-          </div>
-        {% endif %}
-      {% endwith %}
-      <div class="flex-grow-1" style="min-width: 0;">
-        <div class="mb-1">{% order_status_badge order %}</div>
-        <h2 class="h6 fw-bold mb-1 text-truncate">{{ order.listing.book.title }}</h2>
-        <p class="small text-body-secondary mb-0 text-truncate">
-          訂單 #{{ order.pk }}・{{ order.created_at|date:"Y/m/d" }}・{% if role == 'buyer' %}賣家 {{ order.seller|user_name }}{% else %}買家 {{ order.buyer|user_name }}{% endif %}
-        </p>
-      </div>
-      <div class="text-end flex-shrink-0">
-        <div class="fw-bold text-primary">NT$ {{ order.price }}</div>
-        <i class="bi bi-chevron-right text-body-secondary"></i>
-      </div>
-    </div>
-  </a>
-{% empty %}
-  <div class="card">
-    <div class="card-body text-center text-body-secondary py-5">
-      <i class="bi bi-inbox fs-1 d-block mb-2"></i>
-      {% if role == 'buyer' %}你還沒有買過書。{% else %}還沒有人向你下單。{% endif %}
-    </div>
+{% if orders %}
+  <ul class="row-list">
+    {% for order in orders %}
+      <li class="row-item is-link">
+        {% with photo=order.listing.photos.all.0 %}
+          {% if photo %}
+            {% include "includes/cover.html" with src=photo.image.url book=order.listing.book alt="" size="sm" %}
+          {% else %}
+            {% include "includes/cover.html" with src="" book=order.listing.book alt="" size="sm" %}
+          {% endif %}
+        {% endwith %}
+        <div class="row-main">
+          <div class="row-top">{% order_status_badge order %}</div>
+          <a class="stretched row-title" href="{% url 'orders:order_detail' order.pk %}">{{ order.listing.book.title }}</a>
+          <p class="row-meta">
+            <span class="num">訂單 #{{ order.pk }}</span>
+            <span class="num"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ order.created_at|date:"Y/m/d" }}</span>
+            {% if role == 'buyer' %}
+              <span><i class="bi bi-shop" aria-hidden="true"></i> 賣家 {{ order.seller|user_name }}</span>
+            {% else %}
+              <span><i class="bi bi-person" aria-hidden="true"></i> 買家 {{ order.buyer|user_name }}</span>
+            {% endif %}
+          </p>
+        </div>
+        <div class="row-side">
+          {% include "includes/price.html" with amount=order.price size="" %}
+        </div>
+        <i class="bi bi-chevron-right row-chevron" aria-hidden="true"></i>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="empty-state">
+    <span class="empty-state-icon" aria-hidden="true"><i class="bi {% if role == 'buyer' %}bi-bag{% else %}bi-shop{% endif %}"></i></span>
+    {% if role == 'buyer' %}
+      <p class="empty-state-title">你還沒有買過書。</p>
+      <p>看看最近上架了哪些書吧。</p>
+      <p><a class="btn btn-primary" href="/">逛二手書</a></p>
+    {% else %}
+      <p class="empty-state-title">還沒有人向你下單。</p>
+      <p>上架更多書，被看見的機會就越多。</p>
+      <p><a class="btn btn-primary" href="{% url 'catalog:listing_create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> 上架新書</a></p>
+    {% endif %}
   </div>
-{% endfor %}
+{% endif %}
 {% endblock %}
