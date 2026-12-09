@@ -4,9 +4,9 @@
 | --- | --- |
 | 階段 | 5. Implement，Implement-2：US1 至 US7 的頁面、表單、後台與期限處理指令（T020 至 T084，T080 部分完成） |
 | 審查對象 | `apps/accounts/`、`apps/catalog/`、`apps/orders/`、`apps/backoffice/` 的 views、forms、urls、admin、templatetags、management command 與 tests；`templates/`（accounts、catalog、orders、includes、403、404）；`config/urls.py`、`config/settings.py`；migration `catalog.0002`、`orders.0002`；`tasks.md` |
-| 審查者 | （待填） |
-| 審查日期 | （待填） |
-| 結果（核准 / 修改後核准 / 否決） | （待填） |
+| 審查者 | HLinBu |
+| 審查日期 | 2026-12-09 |
+| 結果（核准 / 修改後核准 / 否決） | 核准 |
 | PR 連結 | https://github.com/HLinBu/secondhand-books-sdd/pull/12 |
 
 ## 送審的內容
@@ -71,5 +71,5 @@
 
 ## 花費時間
 
-- 人類審查：（待填）
+- 人類審查：約 30 分鐘
 - 備註：

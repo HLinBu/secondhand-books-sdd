@@ -4,9 +4,9 @@
 | --- | --- |
 | 階段 | 5. Implement，Implement-3：US8 站內訊息（T085 至 T088）、US9 收藏與到貨通知（T089 至 T094）、T080 剩下的部分、Polish（T095 至 T100） |
 | 審查對象 | `apps/messaging/`、`apps/favorites/` 的 models、migrations、services、forms、views、urls、templatetags、tests；`apps/backoffice/admin.py`（訊息、收藏、通知的後台與爭議頁的站內訊息）、`apps/backoffice/management/commands/seed_demo_data.py`；`apps/backoffice/tests/` 新增與修改的測試；`templates/messaging/`、`templates/favorites/`、`base.html`、`catalog/listing_detail.html`、`catalog/book_detail.html`；`static/css/site.css`；`config/settings.py`、`config/urls.py`；`README.md`；`tasks.md` |
-| 審查者 | （待填） |
-| 審查日期 | （待填） |
-| 結果（核准 / 修改後核准 / 否決） | （待填） |
+| 審查者 | HLinBu |
+| 審查日期 | 2026-12-09 |
+| 結果（核准 / 修改後核准 / 否決） | 核准 |
 | PR 連結 | https://github.com/HLinBu/secondhand-books-sdd/pull/15 |
 
 ## 送審的內容
@@ -81,5 +81,5 @@
 
 ## 花費時間
 
-- 人類審查：（待填）
+- 人類審查：約 25 分鐘
 - 備註：
