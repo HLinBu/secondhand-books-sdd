@@ -4,10 +4,13 @@
 以及 service 拒絕時不改資料並顯示原因（pages.md 共同規則）。
 """
 
+import mimetypes
+
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -17,7 +20,7 @@ from apps.catalog.models import Listing
 
 from . import services
 from .forms import DisputeForm, OrderForm, ReviewForm, ShipForm
-from .models import Dispute, Order, Shipment
+from .models import Dispute, DisputeEvidence, Order, Shipment
 from .transitions import InvalidTransition
 
 NO_PERMISSION = "沒有權限"
@@ -40,6 +43,25 @@ def _order_for_party(request, pk):
     if request.user.pk not in (order.buyer_id, order.seller_id):
         raise PermissionDenied(NO_PERMISSION)
     return order
+
+
+@login_required
+def dispute_evidence(request, pk):
+    """爭議證據照片。照片可能拍到收件資訊等個資，只有該訂單的買家、賣家與管理員看得到；
+    正式環境不把 media/disputes/ 當成公開的靜態檔案提供，一律經過這裡檢查權限。
+    """
+    evidence = get_object_or_404(DisputeEvidence.objects.select_related("dispute__order"), pk=pk)
+    order = evidence.dispute.order
+    if request.user.pk not in (order.buyer_id, order.seller_id) and not request.user.is_staff:
+        raise PermissionDenied(NO_PERMISSION)
+    try:
+        file = evidence.image.open("rb")
+    except (FileNotFoundError, ValueError) as error:
+        raise Http404("找不到這張照片。") from error
+    content_type = mimetypes.guess_type(evidence.image.name)[0] or "application/octet-stream"
+    response = FileResponse(file, content_type=content_type)
+    response["Cache-Control"] = "private, max-age=3600"
+    return response
 
 
 def _reason(error):

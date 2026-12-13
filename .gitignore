@@ -16,3 +16,6 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# collectstatic 的輸出（正式環境產生）
+staticfiles/

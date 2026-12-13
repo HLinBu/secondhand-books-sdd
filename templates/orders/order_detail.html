@@ -182,9 +182,11 @@
         {% if dispute.evidence.all %}
           <ul class="evidence" aria-label="證據照片">
             {% for evidence in dispute.evidence.all %}
+              {# 證據照片經過權限檢查的網址提供，不用公開的 media 網址 #}
+              {% url 'orders:dispute_evidence' evidence.pk as evidence_url %}
               <li>
-                <a href="{{ evidence.image.url }}" target="_blank" rel="noopener">
-                  <img src="{{ evidence.image.url }}" alt="證據照片 {{ forloop.counter }}（在新分頁開啟）">
+                <a href="{{ evidence_url }}" target="_blank" rel="noopener">
+                  <img src="{{ evidence_url }}" alt="證據照片 {{ forloop.counter }}（在新分頁開啟）">
                 </a>
               </li>
             {% endfor %}

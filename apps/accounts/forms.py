@@ -2,6 +2,8 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
 
+from . import throttle
+
 User = get_user_model()
 
 
@@ -61,6 +63,13 @@ class EmailAuthenticationForm(AuthenticationForm):
     def clean_username(self):
         # 帳號以小寫保存，登入時輸入大寫也要找得到
         return self.cleaned_data["username"].lower()
+
+    def clean(self):
+        # 失敗太多次時說明原因，而不是顯示「Email 或密碼不正確」（throttle.py）
+        username = self.cleaned_data.get("username")
+        if username and throttle.is_locked(username, self.request):
+            raise forms.ValidationError(throttle.LOCKED_MESSAGE, code="too_many_attempts")
+        return super().clean()
 
 
 class ProfileForm(forms.ModelForm):

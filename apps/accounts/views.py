@@ -1,8 +1,11 @@
+import logging
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
 from django.core.mail import send_mail
 from django.db import transaction
 from django.shortcuts import redirect, render
@@ -13,19 +16,34 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from . import throttle
 from .forms import EmailAuthenticationForm, ProfileForm, RegistrationForm
 from .tokens import email_verification_token
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 
 SECONDS_PER_DAY = 24 * 60 * 60
+RESEND_INTERVAL_SECONDS = 60
+
+# SMTP 連線失敗、帳密錯誤、逾時都屬於 OSError（smtplib.SMTPException 是它的子類別）
+EMAIL_ERRORS = (OSError,)
+EMAIL_FAILED_MESSAGE = "驗證信暫時寄不出去，請稍後再試。"
+
+
+class EmailQuotaExceeded(Exception):
+    """這位使用者今天的驗證信，或全站今天的寄信額度已經用完（throttle.py）。"""
 
 
 def send_verification_email(request, user):
     """寄出含驗證連結的信（OP-01、FR-002）。開發環境會存成本機檔案（settings.EMAIL_BACKEND）。"""
+    if not throttle.allow_verification_email(user):
+        raise EmailQuotaExceeded
     uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
     token = email_verification_token.make_token(user)
-    verify_url = request.build_absolute_uri(reverse("accounts:verify", args=[uidb64, token]))
+    path = reverse("accounts:verify", args=[uidb64, token])
+    # 正式環境用固定的網址（settings.SITE_URL），不依賴代理轉送的標頭判斷 http 或 https
+    verify_url = f"{settings.SITE_URL}{path}" if settings.SITE_URL else request.build_absolute_uri(path)
     body = render_to_string(
         "accounts/verification_email.txt",
         {
@@ -45,12 +63,22 @@ def register(request):
 
     form = RegistrationForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
+        if not throttle.allow_registration(request):
+            form.add_error(None, "註冊次數過多，請一小時後再試。")
+            return render(request, "accounts/register.html", {"form": form})
         # 信寄不出去時帳號也不建立，避免留下一個收不到驗證信的帳號
-        with transaction.atomic():
-            user = form.save()
-            send_verification_email(request, user)
-        messages.success(request, f"註冊成功！驗證信已寄到 {user.email}，請點信中的連結完成驗證。")
-        return redirect("accounts:login")
+        try:
+            with transaction.atomic():
+                user = form.save()
+                send_verification_email(request, user)
+        except EmailQuotaExceeded:
+            form.add_error(None, EMAIL_FAILED_MESSAGE)
+        except EMAIL_ERRORS:
+            logger.exception("註冊時寄送驗證信失敗")
+            form.add_error(None, EMAIL_FAILED_MESSAGE)
+        else:
+            messages.success(request, f"註冊成功！驗證信已寄到 {user.email}，請點信中的連結完成驗證。")
+            return redirect("accounts:login")
     return render(request, "accounts/register.html", {"form": form})
 
 
@@ -81,8 +109,19 @@ def resend_verification(request):
     """
     if request.user.email_verified:
         messages.info(request, "你的 Email 已經驗證過了。")
-    else:
+        return redirect("accounts:profile")
+    # 每位使用者每分鐘最多寄一封，避免一直按造成大量寄信（寄信帳號每天有寄送上限）
+    if not cache.add(f"resend-verification:{request.user.pk}", True, RESEND_INTERVAL_SECONDS):
+        messages.warning(request, "驗證信剛寄出，請稍等一分鐘再重新寄送。")
+        return redirect("accounts:profile")
+    try:
         send_verification_email(request, request.user)
+    except EmailQuotaExceeded:
+        messages.error(request, "今天的驗證信已經寄太多次了，請明天再試，或先檢查垃圾郵件匣。")
+    except EMAIL_ERRORS:
+        logger.exception("重新寄送驗證信失敗")
+        messages.error(request, EMAIL_FAILED_MESSAGE)
+    else:
         messages.success(request, f"驗證信已重新寄到 {request.user.email}。")
     return redirect("accounts:profile")
 
@@ -96,6 +135,22 @@ class LoginView(auth_views.LoginView):
     template_name = "accounts/login.html"
     authentication_form = EmailAuthenticationForm
     redirect_authenticated_user = True
+
+
+class PasswordChangeView(auth_views.PasswordChangeView):
+    """修改密碼：要輸入目前的密碼。修改後其他裝置的登入失效，目前這個裝置保持登入（Django 內建行為）。
+
+    規格沒有這個操作；網站上線後，使用者懷疑密碼外洩時需要能自己更換。
+    """
+
+    template_name = "accounts/password_change.html"
+
+    def get_success_url(self):
+        return reverse("accounts:profile")
+
+    def form_valid(self, form):
+        messages.success(self.request, "密碼已修改。")
+        return super().form_valid(form)
 
 
 @login_required

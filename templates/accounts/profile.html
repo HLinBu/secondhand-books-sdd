@@ -89,11 +89,14 @@
         <p class="small text-body-secondary mb-0">提出申請後，由管理員在後台執行刪除。刪除後無法復原。</p>
       {% endif %}
     </div>
-    {% if user.deletion_requested_at %}
-      <span class="status-badge warning"><i class="bi bi-hourglass-split" aria-hidden="true"></i> 處理中</span>
-    {% else %}
-      <a class="btn btn-outline-danger" href="{% url 'accounts:delete_request' %}"><i class="bi bi-trash" aria-hidden="true"></i> 申請刪除帳號</a>
-    {% endif %}
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-secondary" href="{% url 'accounts:password_change' %}"><i class="bi bi-key" aria-hidden="true"></i> 修改密碼</a>
+      {% if user.deletion_requested_at %}
+        <span class="status-badge warning"><i class="bi bi-hourglass-split" aria-hidden="true"></i> 處理中</span>
+      {% else %}
+        <a class="btn btn-outline-danger" href="{% url 'accounts:delete_request' %}"><i class="bi bi-trash" aria-hidden="true"></i> 申請刪除帳號</a>
+      {% endif %}
+    </div>
   </div>
 </section>
 {% endblock %}

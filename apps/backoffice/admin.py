@@ -14,6 +14,7 @@ accounts 的方向由 accounts/tests/test_dependencies.py 檢查）。
 
 from django.contrib import admin
 from django.contrib.auth.models import Group
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 from unfold.admin import ModelAdmin
@@ -36,15 +37,15 @@ from .models import AdminLog
 admin.site.unregister(Group)
 
 
-def image_gallery(images, name, empty):
-    """把一組圖片檔顯示成縮圖，點縮圖開原圖；沒有圖片時顯示 empty。name 用在替代文字。"""
-    if not images:
+def image_gallery(urls, name, empty):
+    """把一組圖片網址顯示成縮圖，點縮圖開原圖；沒有圖片時顯示 empty。name 用在替代文字。"""
+    if not urls:
         return empty
     thumbnails = format_html_join(
         "",
         '<a href="{0}" target="_blank" rel="noopener">'
         '<img src="{0}" alt="{1} {2}" style="height: 160px; border-radius: 6px;"></a>',
-        ((image.url, name, number) for number, image in enumerate(images, start=1)),
+        ((url, name, number) for number, url in enumerate(urls, start=1)),
     )
     return format_html('<div style="display: flex; flex-wrap: wrap; gap: 8px;">{}</div>', thumbnails)
 
@@ -136,7 +137,7 @@ class ListingAdmin(ServiceManagedAdmin):
 
     @admin.display(description="刊登照片")
     def photos(self, obj):
-        return image_gallery([photo.image for photo in obj.photos.all()], "刊登照片", "沒有照片")
+        return image_gallery([photo.image.url for photo in obj.photos.all()], "刊登照片", "沒有照片")
 
     @admin.action(description="下架", permissions=["operate"])
     def withdraw(self, request, queryset):
@@ -175,6 +176,13 @@ class OrderAdmin(ViewOnlyAdmin):
 
     buyer_display = user_display("buyer", "買家")
     seller_display = user_display("seller", "賣家")
+
+    def lookup_allowed(self, lookup, value, request=None):
+        # 網址參數（例如 ?recipient_name__startswith=王）也能篩選清單，等於可以一個字一個字試出收件資訊；
+        # 收件欄位一律不能當篩選條件（NFR-007、HW5 design review #6）
+        if lookup.split("__")[0].startswith("recipient_"):
+            return False
+        return super().lookup_allowed(lookup, value, request)
 
 
 @admin.register(Shipment)
@@ -251,11 +259,13 @@ class DisputeAdmin(ViewOnlyAdmin):
 
     @admin.display(description="刊登照片")
     def listing_photos(self, obj):
-        return image_gallery([photo.image for photo in obj.order.listing.photos.all()], "刊登照片", "沒有照片")
+        return image_gallery([photo.image.url for photo in obj.order.listing.photos.all()], "刊登照片", "沒有照片")
 
     @admin.display(description="爭議證據")
     def evidence_photos(self, obj):
-        return image_gallery([evidence.image for evidence in obj.evidence.all()], "爭議證據", "沒有證據照片")
+        # 證據照片可能含個資，經過權限檢查的網址提供（orders.views.dispute_evidence）
+        urls = [reverse("orders:dispute_evidence", args=[evidence.pk]) for evidence in obj.evidence.all()]
+        return image_gallery(urls, "爭議證據", "沒有證據照片")
 
     @admin.display(description="該刊登的站內訊息")
     def listing_messages(self, obj):

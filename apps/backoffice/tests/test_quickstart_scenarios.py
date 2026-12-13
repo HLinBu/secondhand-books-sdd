@@ -487,7 +487,7 @@ class Scenario4CancelAndDisputeTests(QuickstartTestCase):
         for photo in self.listing.photos.all():
             self.assertContains(page, photo.image.url)
         for evidence in self.dispute.evidence.all():
-            self.assertContains(page, evidence.image.url)
+            self.assertContains(page, reverse("orders:dispute_evidence", args=[evidence.pk]))
         self.assertContains(page, "請問書有缺頁嗎？")
         self.assertContains(page, "沒有缺頁，保證完整")
 
