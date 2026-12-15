@@ -16,6 +16,7 @@
 | 正式環境設定 | 網域、CSRF 信任來源、網站網址從 `.env` 讀取；DEBUG 關閉時預設開啟 HTTPS 轉址、Secure Cookie、HSTS（30 天）；HTTPS 代理標頭只在 `DJANGO_BEHIND_HTTPS_PROXY` 開啟時相信；`STATIC_ROOT`；錯誤寫到標準錯誤（500 才看得到原因） |
 | 寄信 | 設定 `EMAIL_HOST` 等變數後改用 SMTP（Gmail 應用程式密碼）；寄信失敗時顯示原因、不建立帳號，不再出現 500；驗證信的連結使用固定的網站網址 |
 | 部署文件 | README 的「部署到 PythonAnywhere」；`requirements.txt`（由 uv 匯出） |
+| 圖片顯示（部署後修正） | 使用者上架後照片顯示 404：檔案已存在 `media/listings/`，但請求沒有被靜態檔案對應接走，落到 Django 的 404 頁。新增 `catalog.views.public_image`，只送出 `listings/`、`covers/` 裡檔名符合格式的圖片 |
 
 ## 資安審查找到的問題與處理
 
@@ -54,6 +55,7 @@
 - 以 Email 計數的登入限制，別人可以故意輸錯密碼讓某個帳號暫停登入 15 分鐘；agent 判斷比不限制的風險小。
 - 執行測試時次數限制的 cache 換成不保存資料的 DummyCache（`settings.py` 以 `sys.argv` 判斷），測試次數限制的測試自己換回 LocMemCache。
 - 「修改密碼」不在規格中，是上線後的需要而新增。
+- 部署後只測過 `/static/`，沒有用真的照片測 `/media/listings/`，所以照片 404 是使用者發現的。對應沒有生效的原因沒有證實（推測是設定時資料夾還不存在）。
 - PythonAnywhere 的代理會轉送 `X-Forwarded-Proto`、`X-Real-IP` 原本是 agent 的假設；部署後實測：HTTPS 沒有重複轉址，偽造 IP 標頭繞不過登入次數限制，不同 IP 分開計數。
 
 ## 花費時間

@@ -225,6 +225,9 @@ uv run python manage.py process_order_deadlines --now 2026-12-04T12:00:00+08:00
      | `/media/listings/` | `/home/<帳號>/secondhand-books-sdd/media/listings` |
      | `/media/covers/` | `/home/<帳號>/secondhand-books-sdd/media/covers` |
 
+     圖片的兩個資料夾要先建立，再按 Reload：`mkdir -p ~/secondhand-books-sdd/media/{listings,covers}`。
+     對應沒有生效時，圖片改由 Django 送出（`catalog.views.public_image`），仍然看得到，只是比較慢。
+
    - Security：打開 **Force HTTPS**。
    - 按 **Reload**。
 

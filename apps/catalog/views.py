@@ -1,11 +1,15 @@
+import mimetypes
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_safe
 
 from apps.accounts.decorators import verified_required
 
@@ -25,6 +29,23 @@ PAGE_SIZE = 12
 
 
 # 瀏覽：不需登入（contracts/pages.md 設計決定）
+
+
+@require_safe
+def public_image(request, folder, filename):
+    """公開的刊登照片與封面。
+
+    網頁伺服器有對應這兩個資料夾時由它直接送出，不會進到這裡；對應沒有生效時由這裡送出，圖片才不會變成 404。
+    資料夾與檔名的格式由 urls.py 限制，所以拿不到其他檔案（例如 disputes/ 的爭議證據）。
+    """
+    try:
+        file = default_storage.open(f"{folder}/{filename}", "rb")
+    except FileNotFoundError as error:
+        raise Http404("找不到這張圖片。") from error
+    content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+    response = FileResponse(file, content_type=content_type)
+    response["Cache-Control"] = "public, max-age=86400"  # 檔名是亂數，內容不會變
+    return response
 
 
 def home(request):
