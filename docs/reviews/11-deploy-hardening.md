@@ -43,8 +43,9 @@
 - 傳訊息與收藏只要求登入，沒有次數限制。
 - 任何管理員都能把其他使用者改成管理員或把其他管理員停權。
 - 沒有設定 Content-Security-Policy；PythonAnywhere 直接提供的靜態檔案不經過 Django，沒有安全標頭。
-- 相依套件沒有用 `pip-audit` 掃描（執行被權限設定擋下）；GitHub Dependabot 回報的 Django 漏洞已升級修正。
-- 相依套件沒有用 `pip-audit` 掃描（執行被權限設定擋下，留給人類執行）。
+- 次數限制的計數存在單一行程的記憶體，網站重新載入時歸零；跑多個行程時要改用共用的 cache。
+- 相依套件沒有用 `pip-audit` 掃描（執行被權限設定擋下，留給人類執行）；GitHub Dependabot 回報的 Django 漏洞已升級修正。
+- PythonAnywhere 免費帳號沒有排程功能（部署後才發現，README 原本寫錯），期限處理目前要手動執行；替代做法由人類決定。
 - repo 根目錄有兩個資料庫備份檔（含密碼雜湊與個資）沒有列在 `.gitignore`；這次沒有提交，也沒有刪除。
 
 ## AI 推測或錯誤的地方
@@ -53,7 +54,7 @@
 - 以 Email 計數的登入限制，別人可以故意輸錯密碼讓某個帳號暫停登入 15 分鐘；agent 判斷比不限制的風險小。
 - 執行測試時次數限制的 cache 換成不保存資料的 DummyCache（`settings.py` 以 `sys.argv` 判斷），測試次數限制的測試自己換回 LocMemCache。
 - 「修改密碼」不在規格中，是上線後的需要而新增。
-- PythonAnywhere 的代理會轉送 `X-Forwarded-Proto`、`X-Real-IP` 是 agent 依過去的了解所做的假設，部署後要實際確認。
+- PythonAnywhere 的代理會轉送 `X-Forwarded-Proto`、`X-Real-IP` 原本是 agent 的假設；部署後實測：HTTPS 沒有重複轉址，偽造 IP 標頭繞不過登入次數限制，不同 IP 分開計數。
 
 ## 花費時間
 

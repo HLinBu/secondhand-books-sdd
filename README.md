@@ -228,11 +228,14 @@ uv run python manage.py process_order_deadlines --now 2026-12-04T12:00:00+08:00
    - Security：打開 **Force HTTPS**。
    - 按 **Reload**。
 
-5. 期限處理：在 **Tasks** 頁面新增每日排程（免費方案每天一次）：
+5. 期限處理：排程（**Tasks** 頁面）只有付費帳號能用。免費帳號要自己定期在 Bash console 執行，
+   沒有執行時，逾期的訂單不會自動取消或完成；付費帳號可以把同一行設成每日排程：
 
    ```bash
    cd ~/secondhand-books-sdd && ~/.venvs/books/bin/python manage.py process_order_deadlines
    ```
+
+免費帳號的網站每個月要到 **Web** 頁面按一次「Run until 1 month from today」，否則到期會停用。
 
 更新程式時：`git pull`、`pip install -r requirements.txt`、`migrate`、`collectstatic --noinput`，再到 Web 頁面按 Reload。
 
