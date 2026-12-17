@@ -15,4 +15,5 @@ urlpatterns = [
     path("orders/<int:pk>/cancel/", views.order_cancel, name="order_cancel"),
     path("orders/<int:pk>/dispute/", views.order_dispute, name="order_dispute"),
     path("orders/<int:pk>/review/", views.order_review, name="order_review"),
+    path("orders/evidence/<int:pk>/", views.dispute_evidence, name="dispute_evidence"),
 ]

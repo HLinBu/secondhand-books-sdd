@@ -16,6 +16,7 @@ from django.utils import timezone
 from apps.catalog.models import Listing
 from apps.catalog.services import reserve_listing
 from apps.catalog.uploads import delete_files_on_error
+from apps.catalog.images import sanitize_image
 from apps.catalog.validators import validate_photos
 
 from .models import Dispute, DisputeEvidence, Order, Review, Shipment
@@ -148,7 +149,8 @@ def open_dispute(order, buyer, reason, photos, now):
         apply_event(order, Event.OPEN_DISPUTE, now)
         dispute = Dispute.objects.create(order=order, reason=reason, created_at=now)
         for photo in photos:
-            saved_files.append(DisputeEvidence.objects.create(dispute=dispute, image=photo).image)
+            # 存檔前去掉 EXIF（GPS 位置等）並縮小過大的圖片
+            saved_files.append(DisputeEvidence.objects.create(dispute=dispute, image=sanitize_image(photo)).image)
     return dispute
 
 

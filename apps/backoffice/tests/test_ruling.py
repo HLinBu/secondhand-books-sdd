@@ -46,7 +46,7 @@ class DisputeDetailPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "收到的書缺頁")
         self.assertContains(response, self.photo.image.url)
-        self.assertContains(response, self.evidence.image.url)
+        self.assertContains(response, reverse("orders:dispute_evidence", args=[self.evidence.pk]))
         # 這筆刊登還沒有站內訊息
         self.assertContains(response, "無訊息")
 
@@ -83,7 +83,7 @@ class DisputeDetailPageTests(TestCase):
         other_evidence = DisputeEvidence.objects.create(dispute=other, image=make_image("PNG", "other-evidence.png"))
         response = self.client.get(detail_url(self.dispute))
         self.assertNotContains(response, other_photo.image.url)
-        self.assertNotContains(response, other_evidence.image.url)
+        self.assertNotContains(response, reverse("orders:dispute_evidence", args=[other_evidence.pk]))
 
 
 class RuleDisputeActionTests(TestCase):

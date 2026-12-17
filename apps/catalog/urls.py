@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, re_path
 
 from . import views
 
@@ -13,4 +13,10 @@ urlpatterns = [
     path("listings/<int:pk>/", views.listing_detail, name="listing_detail"),
     path("listings/<int:pk>/edit/", views.listing_edit, name="listing_edit"),
     path("listings/<int:pk>/withdraw/", views.listing_withdraw, name="listing_withdraw"),
+    # 只接受公開資料夾與 uploads.random_image_name 產生的檔名；爭議證據不在這裡（見 orders 的 dispute_evidence）
+    re_path(
+        r"^media/(?P<folder>listings|covers)/(?P<filename>[0-9a-f]{32}\.(?:jpg|jpeg|png|webp))\Z",
+        views.public_image,
+        name="public_image",
+    ),
 ]

@@ -158,6 +158,92 @@ uv run python manage.py process_order_deadlines
 uv run python manage.py process_order_deadlines --now 2026-12-04T12:00:00+08:00
 ```
 
+## 部署到 PythonAnywhere
+
+免費方案（Beginner）即可，網址是 `https://<帳號>.pythonanywhere.com`。以下 `<帳號>` 換成自己的 PythonAnywhere 帳號名稱。
+
+1. 在 PythonAnywhere 開一個 **Bash console**，下載程式並建立虛擬環境：
+
+   ```bash
+   git clone https://github.com/HLinBu/secondhand-books-sdd.git
+   cd secondhand-books-sdd
+   python3.12 -m venv ~/.venvs/books
+   ~/.venvs/books/bin/pip install -r requirements.txt
+   ```
+
+2. 建立 `.env`（密鑰在伺服器上產生，不經過任何人的電腦）：
+
+   ```bash
+   cp .env.example .env
+   SECRET=$(~/.venvs/books/bin/python -c "from django.core.management.utils import get_random_secret_key as k; print(k())")
+   sed -i "s|^DJANGO_SECRET_KEY=.*|DJANGO_SECRET_KEY=$SECRET|; s|^DJANGO_DEBUG=.*|DJANGO_DEBUG=False|" .env
+   ```
+
+   再用 PythonAnywhere 的 Files 頁面編輯 `.env`，加上（取消 `.env.example` 裡正式環境那幾行的註解並填入）：
+
+   | 變數 | 值 |
+   | --- | --- |
+   | `DJANGO_ALLOWED_HOSTS` | `<帳號>.pythonanywhere.com` |
+   | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://<帳號>.pythonanywhere.com` |
+   | `DJANGO_SITE_URL` | `https://<帳號>.pythonanywhere.com` |
+   | `DJANGO_BEHIND_HTTPS_PROXY` | `True` |
+   | `EMAIL_HOST`、`EMAIL_PORT`、`EMAIL_HOST_USER`、`EMAIL_HOST_PASSWORD`、`DEFAULT_FROM_EMAIL` | 寄信用的 Gmail 與應用程式密碼 |
+
+3. 建立資料庫、收集靜態檔、建立管理員：
+
+   ```bash
+   ~/.venvs/books/bin/python manage.py migrate
+   ~/.venvs/books/bin/python manage.py collectstatic --noinput
+   ~/.venvs/books/bin/python manage.py createsuperuser
+   ```
+
+   正式環境不要執行 `seed_demo_data`（展示帳號共用一個密碼且已驗證）。
+
+4. 在 **Web** 頁面新增網站：選 Manual configuration、Python 3.12，然後設定：
+
+   - Source code：`/home/<帳號>/secondhand-books-sdd`
+   - Virtualenv：`/home/<帳號>/.venvs/books`
+   - WSGI configuration file 的內容換成：
+
+     ```python
+     import os
+     import sys
+
+     sys.path.insert(0, "/home/<帳號>/secondhand-books-sdd")
+     os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings"
+
+     from django.core.wsgi import get_wsgi_application
+
+     application = get_wsgi_application()
+     ```
+
+   - Static files（**只對應公開的資料夾**；爭議證據 `media/disputes/` 不能對應，它只經過有權限檢查的網址提供）：
+
+     | URL | Directory |
+     | --- | --- |
+     | `/static/` | `/home/<帳號>/secondhand-books-sdd/staticfiles` |
+     | `/media/listings/` | `/home/<帳號>/secondhand-books-sdd/media/listings` |
+     | `/media/covers/` | `/home/<帳號>/secondhand-books-sdd/media/covers` |
+
+     圖片的兩個資料夾要先建立，再按 Reload：`mkdir -p ~/secondhand-books-sdd/media/{listings,covers}`。
+     對應沒有生效時，圖片改由 Django 送出（`catalog.views.public_image`），仍然看得到，只是比較慢。
+
+   - Security：打開 **Force HTTPS**。
+   - 按 **Reload**。
+
+5. 期限處理：排程（**Tasks** 頁面）只有付費帳號能用。免費帳號要自己定期在 Bash console 執行，
+   沒有執行時，逾期的訂單不會自動取消或完成；付費帳號可以把同一行設成每日排程：
+
+   ```bash
+   cd ~/secondhand-books-sdd && ~/.venvs/books/bin/python manage.py process_order_deadlines
+   ```
+
+免費帳號的網站每個月要到 **Web** 頁面按一次「Run until 1 month from today」，否則到期會停用。
+
+更新程式時：`git pull`、`pip install -r requirements.txt`、`migrate`、`collectstatic --noinput`，再到 Web 頁面按 Reload。
+
+`requirements.txt` 由 `uv export --no-hashes --no-dev --format requirements-txt -o requirements.txt` 產生，修改 `pyproject.toml` 後要重新產生。
+
 ## 專案結構
 
 ```text

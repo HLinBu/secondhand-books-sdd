@@ -15,6 +15,7 @@ from django.db import IntegrityError, transaction
 from .models import Book, Listing, ListingPhoto
 from .signals import listing_published
 from .uploads import delete_files_on_error
+from .images import sanitize_image
 from .validators import validate_photos
 
 _Status = Listing.Status
@@ -137,13 +138,17 @@ def create_listing(seller, isbn, book_data, listing_data, photos):
         listing.full_clean()
         listing.save()
         for photo in photos:
-            saved_files.append(ListingPhoto.objects.create(listing=listing, image=photo).image)
+            # 存檔前去掉 EXIF（GPS 位置等）並縮小過大的圖片（images.py）
+            saved_files.append(ListingPhoto.objects.create(listing=listing, image=sanitize_image(photo)).image)
         listing_published.send(sender=Listing, listing=listing)
     return listing
 
 
 def _create_book(isbn, book_data, saved_files):
     """建立新書目。兩位賣家同時上架同一個新 ISBN 時，後到的人沿用先建立的書目。"""
+    book_data = dict(book_data)
+    if book_data.get("cover"):
+        book_data["cover"] = sanitize_image(book_data["cover"])
     book = Book(isbn=clean_isbn(isbn), **book_data)
     book.full_clean()
     try:

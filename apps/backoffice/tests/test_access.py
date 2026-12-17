@@ -152,6 +152,24 @@ class RecipientInfoIsHiddenTests(TestCase):
         self.assert_no_recipient_info(self.client.get(admin_url(Dispute, "change", dispute.pk)))
 
 
+class RecipientLookupIsRefusedTests(TestCase):
+    """收件欄位不能當成網址參數篩選，否則可以一個字一個字試出收件資訊（NFR-007）。"""
+
+    def test_recipient_lookups_are_refused(self):
+        self.client.force_login(make_admin())
+        make_order()
+        for lookup in ["recipient_name__startswith", "recipient_phone__regex", "recipient_address__contains"]:
+            with self.subTest(lookup=lookup):
+                response = self.client.get(admin_url(Order, "changelist"), {lookup: "王"})
+                # 不允許的篩選條件：Django 拒絕這個請求（DisallowedModelAdminLookup → 400），不會列出結果
+                self.assertEqual(response.status_code, 400)
+
+    def test_normal_filters_still_work(self):
+        self.client.force_login(make_admin())
+        response = self.client.get(admin_url(Order, "changelist"), {"status__exact": Order.Status.SHIPPING})
+        self.assertEqual(response.status_code, 200)
+
+
 class DeletedUserDisplayTests(TestCase):
     """Q-02、T080：使用者欄位為空時，後台顯示「已刪除的使用者」。"""
 

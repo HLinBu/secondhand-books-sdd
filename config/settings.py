@@ -6,6 +6,7 @@
 """
 
 import os
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -30,7 +31,42 @@ if SECRET_KEY == EXAMPLE_SECRET_KEY:
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "False").strip().lower() in {"true", "1", "yes", "on"}
 
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+
+
+def _env_list(name, default=""):
+    """逗號分隔的環境變數，例如 DJANGO_ALLOWED_HOSTS=example.pythonanywhere.com,localhost"""
+    return [item.strip() for item in os.environ.get(name, default).split(",") if item.strip()]
+
+
+def _env_flag(name, default):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"true", "1", "yes", "on"}
+
+
+# 正式環境在 .env 設定網站的網域；本機開發用預設值
+ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost")
+CSRF_TRUSTED_ORIGINS = _env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
+
+
+# HTTPS 與 Cookie（DEBUG 關閉時預設開啟；本機開發用 http，不開）
+
+# 網站放在會轉送 X-Forwarded-Proto 的 HTTPS 代理後面時（例如 PythonAnywhere）才設定，
+# 否則任何人都能用這個標頭假裝是 https
+TRUST_PROXY_HEADERS = _env_flag("DJANGO_BEHIND_HTTPS_PROXY", False)
+if TRUST_PROXY_HEADERS:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# 信件中的連結使用的網址，例如 https://example.pythonanywhere.com；沒有設定時依請求的網址產生
+SITE_URL = os.environ.get("DJANGO_SITE_URL", "").rstrip("/")
+
+SECURE_SSL_REDIRECT = _env_flag("DJANGO_SECURE_SSL_REDIRECT", not DEBUG)
+SESSION_COOKIE_SECURE = _env_flag("DJANGO_SECURE_COOKIES", not DEBUG)
+CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_SECURE_HSTS_SECONDS", "0" if DEBUG else "2592000"))
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
 
 
 # Application definition
@@ -55,6 +91,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "config.middleware.MaxRequestSizeMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -116,11 +153,21 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
-# Email：驗證信存成本機檔案，不真的寄出（research R-01）
+# Email：本機開發時驗證信存成檔案，不真的寄出（research R-01）；
+# 正式環境在 .env 設定 EMAIL_HOST 等變數後改用 SMTP 寄出（例如 Gmail 的應用程式密碼）
 
-EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+if EMAIL_HOST:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+    EMAIL_USE_TLS = _env_flag("EMAIL_USE_TLS", True)
+    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+    EMAIL_TIMEOUT = 15
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
 EMAIL_FILE_PATH = BASE_DIR / os.environ.get("EMAIL_FILE_PATH", "sent_emails")
-DEFAULT_FROM_EMAIL = "noreply@example.com"
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@example.com")
 
 
 # Internationalization
@@ -135,6 +182,8 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+# collectstatic 的輸出位置；正式環境由網頁伺服器直接提供這個資料夾
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
@@ -171,3 +220,25 @@ UNFOLD = {
 
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+# Cache：登入失敗、註冊與寄信的次數限制存在這裡（apps/accounts/throttle.py）。
+# 執行測試時改用不保存資料的 cache，前一個測試的計數才不會影響下一個；
+# 測試次數限制的測試自己用 override_settings 換回 LocMemCache。
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+if sys.argv[1:2] == ["test"]:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}}
+
+
+# 錯誤紀錄：DEBUG 關閉時，Django 預設不會把錯誤印出來；這裡寫到標準錯誤，
+# 正式環境（例如 PythonAnywhere 的 error log）才看得到 500 的原因
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {
+        # 只記錄 500 等錯誤；403、404 是正常的拒絕，不寫進錯誤紀錄
+        "django": {"handlers": ["console"], "level": "ERROR"},
+        "apps": {"handlers": ["console"], "level": "WARNING"},
+    },
+}
