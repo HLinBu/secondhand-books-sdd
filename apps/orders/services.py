@@ -286,12 +286,21 @@ def allowed_actions(order, user, now):
     dispute_deadline = confirm_deadline(order)
     if dispute_deadline is not None and now >= dispute_deadline:
         actions.discard("dispute")
-    deadline = review_deadline(order)
-    counterpart_id = order.seller_id if is_buyer else order.buyer_id
-    if (is_buyer or is_seller) and counterpart_id is not None and deadline is not None and now < deadline:
-        if not Review.objects.filter(order=order, reviewer=user).exists():
-            actions.add("review")
+    if _can_review(order, user, now):
+        actions.add("review")
     return actions
+
+
+def _can_review(order, user, now):
+    """user 現在可不可以評價這筆訂單：是買賣雙方之一、對方帳號還在、在期限內、還沒評價過。"""
+    is_buyer = _is(user, order.buyer_id)
+    if not is_buyer and not _is(user, order.seller_id):
+        return False
+    counterpart_id = order.seller_id if is_buyer else order.buyer_id
+    deadline = review_deadline(order)
+    if counterpart_id is None or deadline is None or now >= deadline:
+        return False
+    return not Review.objects.filter(order=order, reviewer=user).exists()
 
 
 def ship_deadline(order):
