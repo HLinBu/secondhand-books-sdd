@@ -87,7 +87,7 @@ def place_order(buyer, listing_id, recipient, now=None, expected_price=None):
 def ship(order, seller, method, tracking_number, now):
     """OP-14：賣家標記出貨，建立物流紀錄。"""
     _require_seller(order, seller)
-    if now >= order.created_at + SHIP_DEADLINE:
+    if now >= ship_deadline(order):
         # 期限處理指令還沒執行時，逾期的訂單也不能再出貨（FR-019）
         raise ValidationError("已超過出貨期限（下單後 3 天），這筆訂單會自動取消。")
     shipment = Shipment(order=order, method=method, tracking_number=tracking_number.strip(), shipped_at=now)
@@ -281,7 +281,7 @@ def allowed_actions(order, user, now):
         event = buyer_event if is_buyer else seller_event if is_seller else None
         if event is not None and (order.status, event) in TRANSITIONS:
             actions.add(action)
-    if now >= order.created_at + SHIP_DEADLINE:
+    if now >= ship_deadline(order):
         actions.discard("ship")
     dispute_deadline = confirm_deadline(order)
     if dispute_deadline is not None and now >= dispute_deadline:
@@ -292,6 +292,11 @@ def allowed_actions(order, user, now):
         if not Review.objects.filter(order=order, reviewer=user).exists():
             actions.add("review")
     return actions
+
+
+def ship_deadline(order):
+    """出貨截止時間"""
+    return order.created_at + SHIP_DEADLINE
 
 
 def confirm_deadline(order):
