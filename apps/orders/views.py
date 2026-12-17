@@ -129,7 +129,7 @@ def order_detail(request, pk):
     }
     # 期限提示（FR-019、FR-020）：逾期由 process_order_deadlines 指令處理
     if order.status == Order.Status.AWAITING_SHIPMENT:
-        context["ship_deadline"] = order.created_at + services.SHIP_DEADLINE
+        context["ship_deadline"] = services.ship_deadline(order)
     elif order.status == Order.Status.AWAITING_CONFIRMATION and shipment and shipment.picked_up_at:
         context["confirm_deadline"] = shipment.picked_up_at + services.CONFIRM_DEADLINE
     return render(request, "orders/order_detail.html", context)
