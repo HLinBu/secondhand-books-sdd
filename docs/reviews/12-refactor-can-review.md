@@ -7,7 +7,7 @@
 | 審查者 | （待填） |
 | 審查日期 | （待填） |
 | 結果（核准 / 修改後核准 / 否決） | （待填） |
-| PR 連結 | （開 PR 後補上） |
+| PR 連結 | https://github.com/HLinBu/secondhand-books-sdd/pull/19 |
 
 ## 送審的內容
 
