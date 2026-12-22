@@ -48,3 +48,9 @@
 ### Agent
 
 - 工具：`git push`、`gh pr create`。沒有合併，等人類審查
+
+### Agent（2026-12-23）
+
+- 工具：`gh pr view`（讀取 MushroomAdy 在 PR #17、#19 的審查留言）
+- 工具：依留言填寫審查紀錄 11、12 的審查者、日期、結果、花費時間和建議
+- 工具：`git push`（更新 PR #20）
