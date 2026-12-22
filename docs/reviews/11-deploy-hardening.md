@@ -4,9 +4,9 @@
 | --- | --- |
 | 階段 | 上線準備：部署到 PythonAnywhere 前的正式環境設定與資安審查修正（tasks.md 之外的工作） |
 | 審查對象 | `config/settings.py`、`config/middleware.py`；`apps/accounts/throttle.py`、`backends.py`、`forms.py`、`views.py`、`urls.py`；`apps/catalog/images.py`、`services.py`；`apps/orders/views.py`、`urls.py`、`services.py`；`apps/backoffice/admin.py`；`templates/accounts/`、`templates/orders/order_detail.html`；`requirements.txt`、`.env.example`、`.gitignore`、`README.md`；新增的測試 |
-| 審查者 | （待填） |
-| 審查日期 | （待填） |
-| 結果（核准 / 修改後核准 / 否決） | （待填） |
+| 審查者 | MushroomAdy（合併後補審） |
+| 審查日期 | 2026-12-18（PR 於 2026-12-17 合併，審查意見於 2026-12-22 留在 PR） |
+| 結果（核准 / 修改後核准 / 否決） | 修改後核准 |
 | PR 連結 | https://github.com/HLinBu/secondhand-books-sdd/pull/17 |
 
 ## 送審的內容
@@ -36,6 +36,14 @@
 
 `manage.py check --deploy`（DEBUG 關閉、代理標頭開啟）只剩 HSTS 的子網域與 preload 兩個提醒；網站在 `*.pythonanywhere.com` 的子網域下，不能也不需要設定。
 
+## 審查者的建議
+
+以下依 MushroomAdy 在 PR #17 的留言整理，都還沒有處理：
+
+- 首次註冊寄驗證信時，也套用每分鐘一封的限制（目前只有重新寄送有）。
+- 次數限制改用 Redis 等共用快取，伺服器重新啟動時計數才不會歸零。
+- 把資料庫備份檔加入 `.gitignore`，避免誤上傳個資。
+
 ## 送審時沒有處理的事
 
 - 註冊頁會說出某個 Email 已經註冊過；未驗證的帳號不會過期，可以先佔用別人的 Email。
@@ -60,5 +68,5 @@
 
 ## 花費時間
 
-- 人類審查：（待填）
+- 人類審查：約 50 分鐘
 - 備註：
